@@ -237,6 +237,13 @@ function saveConnection(e) {
   renderAccountModal();
   showToast('Đã lưu kết nối. Hãy đăng nhập hoặc tạo tài khoản.');
 }
+function showConnect() {
+  const box = document.getElementById('connectBox');
+  document.getElementById('cfgUrlInput').value = state.config?.url || '';
+  document.getElementById('cfgCodeInput').value = state.config?.code || '';
+  box.classList.remove('hidden');
+  box.scrollIntoView({ block: 'nearest' });
+}
 function applyConfig(config) {
   if (state.config && state.config.url !== config.url) { state.cursor = {}; state.session = null; state.accounts = {}; markAllDirty(); }
   state.config = config;
@@ -279,6 +286,7 @@ async function signIn(action, data) {
     return true;
   } catch (e) {
     showToast(e.server ? e.message : 'Không kết nối được máy chủ. Kiểm tra mạng và URL Web App.');
+    if (e.message === 'Sai mã gia đình.') showConnect();
     return false;
   }
 }
