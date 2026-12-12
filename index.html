@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <meta name="apple-mobile-web-app-title" content="BiLingual Flash" />
+  <title>BiLingual Flash - Học Từ Vựng Anh &amp; Trung Thông Minh</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="lucide.js"></script>
+  <script src="pinyin-pro.js"></script>
+  <script src="pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-chinese {
+      font-family: 'Noto Sans SC', 'Inter', sans-serif;
+    }
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen transition-colors duration-200" id="appBody">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 transition-colors" id="mainHeader">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 min-h-[4rem] py-2 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg tracking-tight text-slate-900 dark-text">BiLingual Flash</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">EN • ZH</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Học từ vựng song ngữ chuẩn sách Vocabulary</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <!-- Streak & XP Pill -->
+        <button onclick="openModal('progressModal')" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 text-xs font-bold transition" title="Chuyên cần & Lịch sử học">
+          <span class="flex items-center gap-1 text-orange-600"><i data-lucide="flame" class="w-4 h-4 fill-orange-500"></i> <span id="headerStreak">0</span></span>
+          <span class="text-amber-300">|</span>
+          <span class="flex items-center gap-1 text-indigo-600"><i data-lucide="zap" class="w-3.5 h-3.5 fill-indigo-500"></i> <span id="headerXP">0</span> XP</span>
+        </button>
+
+        <!-- PDF Import Button -->
+        <button onclick="openModal('pdfImportModal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Quét sách / ảnh</span>
+        </button>
+
+        <!-- CSV / Backup Button -->
+        <button onclick="openModal('csvModal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition" id="csvNavBtn">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">CSV / Sao lưu</span>
+        </button>
+
+        <!-- User Account Button -->
+        <button onclick="openModal('accountModal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition">
+          <i data-lucide="user-check" class="w-4 h-4"></i>
+          <span id="headerUserName" class="max-w-[90px] truncate">Khách</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" id="themeBtn" title="Chuyển giao diện Sáng / Tối">
+          <i data-lucide="moon" class="w-4 h-4" id="themeIcon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Storage Warning Banner (only if iframe blocks localStorage) -->
+  <div id="storageBanner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-800 px-4 py-2 text-xs text-center">
+    Trình duyệt đang chặn bộ nhớ (chế độ ẩn danh?). Hãy đăng nhập để dữ liệu được lưu trên máy chủ.
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Stats Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 shadow-sm card-surface">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng số thẻ</p>
+            <p class="text-2xl font-extrabold text-slate-900 dark-text" id="statTotalCards">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 shadow-sm card-surface">
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cần ôn hôm nay</p>
+            <p class="text-2xl font-extrabold text-amber-600" id="statDueCards">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 shadow-sm card-surface">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Đã thuộc vững</p>
+            <p class="text-2xl font-extrabold text-emerald-600" id="statMasteredCards">0</p>
+          </div>
+        </div>
+
+        <div onclick="openModal('progressModal')" class="cursor-pointer bg-white border border-slate-200 hover:border-orange-300 rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 shadow-sm transition card-surface">
+          <div class="w-11 h-11 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Mục tiêu hôm nay</p>
+            <p class="text-lg font-extrabold text-orange-600"><span id="statTodayXP">0</span>/<span id="statGoalXP">50</span> XP</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Decks Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 dark-text">Bộ thẻ từ vựng của bạn</h2>
+          <p class="text-sm text-slate-500">Tổ chức theo chuẩn sách Vocabulary: Từ loại • Định nghĩa • Collocations • Word Family • Ngữ cảnh</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openModal('pdfImportModal')" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>Quét từ sách / ảnh</span>
+          </button>
+          <button onclick="openDeckModal()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-500/20 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tạo bộ thẻ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Decks Grid -->
+      <div id="decksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- VIEW 2: DECK DETAIL & CARD LIST -->
+    <section id="view-deck-detail" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm card-surface">
+        <div class="flex items-start gap-3">
+          <button onclick="navigateTo('dashboard')" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition mt-0.5">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-xl font-bold text-slate-900 dark-text" id="detailDeckTitle">Tên bộ thẻ</h2>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600" id="detailDeckCount">0 thẻ</span>
+            </div>
+            <p class="text-sm text-slate-500 mt-1" id="detailDeckDesc">Mô tả bộ thẻ</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="startStudy(currentDeckId, 'flashcard')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Học Flashcard</span>
+          </button>
+          <button onclick="startStudy(currentDeckId, 'quiz')" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-sm font-semibold border border-violet-200 transition">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+            <span>Trắc nghiệm</span>
+          </button>
+          <button onclick="startStudy(currentDeckId, 'typing')" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-semibold border border-emerald-200 transition">
+            <i data-lucide="keyboard" class="w-4 h-4"></i>
+            <span>Gõ từ</span>
+          </button>
+          <button onclick="openCardModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Thêm thẻ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filter inside Deck -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="cardSearchInput" oninput="renderDeckCards()" placeholder="Tìm theo tiếng Anh, Hán tự, Pinyin, collocation hoặc nghĩa Việt..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+        </div>
+        <select id="cardStatusFilter" onchange="renderDeckCards()" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface">
+          <option value="all">Tất cả trạng thái</option>
+          <option value="due">Cần ôn hôm nay</option>
+          <option value="mastered">Đã thuộc vững</option>
+        </select>
+      </div>
+
+      <!-- Cards List -->
+      <div id="deckCardsList" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW 3: STUDY SESSION -->
+    <section id="view-study" class="hidden max-w-3xl mx-auto space-y-5">
+      <!-- Top Study Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <button onclick="exitStudy()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition card-surface">
+          <i data-lucide="x" class="w-4 h-4"></i>
+          <span>Thoát</span>
+        </button>
+
+        <div class="flex-1 max-w-md">
+          <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+            <span id="studyDeckName">Đang học</span>
+            <span id="studyProgressText">1 / 10</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="studyProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="flex items-center bg-white border border-slate-200 rounded-xl p-1 card-surface">
+          <button onclick="switchStudyMode('flashcard')" id="modeBtn-flashcard" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Thẻ 3D</button>
+          <button onclick="switchStudyMode('quiz')" id="modeBtn-quiz" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Trắc nghiệm</button>
+          <button onclick="switchStudyMode('typing')" id="modeBtn-typing" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition">Gõ từ</button>
+        </div>
+      </div>
+
+      <!-- Mode A: 3D Flashcard -->
+      <div id="studyMode-flashcard" class="space-y-5">
+        <div class="perspective-1000 w-full">
+          <div id="flashcardInner" onclick="flipCard()" class="relative w-full min-h-[400px] cursor-pointer transition-transform duration-500 transform-style-3d">
+            <!-- Front -->
+            <div class="backface-hidden absolute inset-0 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col justify-between card-surface">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">Mặt trước • Từ vựng</span>
+                  <span id="fcPosBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">noun</span>
+                  <span id="fcRegisterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 hidden">Formal</span>
+                </div>
+                <span class="text-xs text-slate-400">Bấm thẻ hoặc phím Space để lật</span>
+              </div>
+
+              <div class="text-center space-y-4 my-auto py-4">
+                <!-- English Block -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-center gap-2.5">
+                    <h3 id="fcEnglish" class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark-text tracking-tight">word</h3>
+                    <button onclick="event.stopPropagation(); speakText(currentCard().english, 'en-US')" class="p-2.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition" title="Phát âm tiếng Anh">
+                      <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+                  <p id="fcIpa" class="text-sm font-mono text-slate-500">/wɜːd/</p>
+                </div>
+
+                <div class="w-16 h-px bg-slate-200 mx-auto"></div>
+
+                <!-- Chinese Block -->
+                <div class="space-y-1">
+                  <div class="flex items-center justify-center gap-2.5">
+                    <p id="fcChinese" class="text-3xl sm:text-4xl font-bold text-rose-600 font-chinese">词汇</p>
+                    <button onclick="event.stopPropagation(); speakText(currentCard().chinese, 'zh-CN')" class="p-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition" title="Phát âm tiếng Trung">
+                      <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+                  <p id="fcPinyin" class="text-base font-medium text-slate-600">cí huì</p>
+                </div>
+
+                <!-- Context Hint on Front -->
+                <div id="fcFrontHintBox" class="hidden max-w-lg mx-auto pt-2">
+                  <p class="text-xs text-slate-500 italic bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2" id="fcFrontHint"></p>
+                </div>
+              </div>
+
+              <div class="text-center">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Chạm để xem định nghĩa, collocations &amp; họ từ
+                </span>
+              </div>
+            </div>
+
+            <!-- Back (Structured like Vocabulary Book) -->
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white border-2 border-indigo-200 rounded-3xl p-6 sm:p-7 shadow-lg flex flex-col justify-between overflow-y-auto card-surface">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900 dark-text" id="fcBackWord">word</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700" id="fcBackPos">n.</span>
+                  <span class="text-slate-300">•</span>
+                  <span class="font-bold text-rose-600 font-chinese" id="fcBackZh">词汇</span>
+                  <span class="text-xs text-slate-500" id="fcBackPinyin">(cí huì)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="event.stopPropagation(); speakText(currentCard().english, 'en-US')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-semibold hover:bg-indigo-100">EN 🔊</button>
+                  <button onclick="event.stopPropagation(); speakText(currentCard().chinese, 'zh-CN')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100">ZH 🔊</button>
+                </div>
+              </div>
+
+              <div class="space-y-3 my-auto py-3">
+                <!-- Core Meaning & English Definition -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 mb-0.5">1. Nghĩa tiếng Việt &amp; Định nghĩa chuẩn</p>
+                  <p id="fcMeaning" class="text-lg sm:text-xl font-extrabold text-emerald-800">Nghĩa tiếng Việt</p>
+                  <p id="fcEnDef" class="text-xs text-slate-600 italic mt-1 hidden"></p>
+                </div>
+
+                <!-- Collocations & Word Family (Vocabulary Book Style) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 mb-1">2. Collocations / Cụm từ đi kèm</p>
+                    <p id="fcCollocations" class="text-xs sm:text-sm font-medium text-slate-800">—</p>
+                  </div>
+                  <div class="bg-violet-50/60 border border-violet-100 rounded-xl p-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-violet-700 mb-1">3. Word Family / Đồng - Trái nghĩa</p>
+                    <p id="fcWordFamily" class="text-xs sm:text-sm font-medium text-slate-800">—</p>
+                  </div>
+                </div>
+
+                <!-- Bilingual Example -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">4. Ngữ cảnh &amp; Câu ví dụ song ngữ</p>
+                  <div class="flex items-start justify-between gap-2">
+                    <p id="fcExampleEn" class="text-sm font-medium text-slate-800">English example sentence.</p>
+                    <button onclick="event.stopPropagation(); speakText(currentCard().exampleEn, 'en-US')" class="text-indigo-600 hover:text-indigo-800 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                  </div>
+                  <div class="flex items-start justify-between gap-2">
+                    <p id="fcExampleZh" class="text-sm font-medium text-rose-700 font-chinese">中文例句。</p>
+                    <button onclick="event.stopPropagation(); speakText(currentCard().exampleZh, 'zh-CN')" class="text-rose-600 hover:text-rose-800 shrink-0"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                  </div>
+                  <p id="fcExampleVi" class="text-xs italic text-slate-500 pt-1 border-t border-slate-200/70">Dịch nghĩa câu ví dụ.</p>
+                </div>
+
+                <!-- Memory Note -->
+                <div id="fcNoteBox" class="hidden bg-amber-50/70 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900">
+                  <span class="font-bold">Ghi chú nhớ nhanh:</span> <span id="fcMemoryNote"></span>
+                </div>
+              </div>
+
+              <div class="text-center text-xs text-slate-400">Đánh giá mức độ ghi nhớ bên dưới (+10 XP mỗi thẻ)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SRS Rating Buttons -->
+        <div id="srsControls" class="grid grid-cols-4 gap-2.5">
+          <button onclick="rateCard(1)" class="py-3 px-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
+            <span>Quên (1)</span>
+            <span class="text-[11px] font-normal opacity-75">Học lại ngay</span>
+          </button>
+          <button onclick="rateCard(2)" class="py-3 px-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
+            <span>Khó (2)</span>
+            <span class="text-[11px] font-normal opacity-75">12 giờ</span>
+          </button>
+          <button onclick="rateCard(3)" class="py-3 px-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
+            <span>Tốt (3)</span>
+            <span class="text-[11px] font-normal opacity-75">1 ngày</span>
+          </button>
+          <button onclick="rateCard(4)" class="py-3 px-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
+            <span>Rất dễ (4)</span>
+            <span class="text-[11px] font-normal opacity-75">4 ngày</span>
+          </button>
+        </div>
+
+        <!-- Quick Word Navigation Bar (Prev / Flip / Next Word) -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="prevStudyCard()" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-bold transition card-surface">
+            ← Từ trước
+          </button>
+          <button type="button" onclick="flipCard()" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold transition">
+            Lật thẻ (Space)
+          </button>
+          <button type="button" onclick="skipToNextCard()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            Qua từ tiếp theo →
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode B: Quiz -->
+      <div id="studyMode-quiz" class="hidden bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6 card-surface">
+        <div class="text-center space-y-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-violet-50 text-violet-600">Trắc nghiệm chọn nghĩa đúng</span>
+          <div class="flex items-center justify-center gap-2 pt-2">
+            <h3 id="quizPromptWord" class="text-3xl font-extrabold text-slate-900 dark-text">Word</h3>
+            <button onclick="speakText(currentCard().english, 'en-US')" class="p-2 rounded-full bg-indigo-50 text-indigo-600"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+          </div>
+          <p id="quizPromptSub" class="text-base text-rose-600 font-chinese font-semibold">汉字 (pinyin)</p>
+        </div>
+        <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="quizFeedback" class="hidden text-center p-3 rounded-xl text-sm font-semibold"></div>
+      </div>
+
+      <!-- Mode C: Typing -->
+      <div id="studyMode-typing" class="hidden bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6 card-surface">
+        <div class="text-center space-y-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 text-emerald-600">Luyện gõ từ vựng</span>
+          <p class="text-sm text-slate-500 pt-2">Gõ từ <strong>Tiếng Anh</strong> hoặc <strong>Tiếng Trung</strong> tương ứng với nghĩa:</p>
+          <h3 id="typingMeaning" class="text-2xl font-extrabold text-slate-900 dark-text">Nghĩa tiếng Việt</h3>
+          <p id="typingHint" class="text-xs text-slate-400 font-mono">Gợi ý: ...</p>
+        </div>
+
+        <form onsubmit="checkTypingAnswer(event)" class="max-w-md mx-auto space-y-3">
+          <input type="text" id="typingInput" autocomplete="off" placeholder="Nhập từ tiếng Anh hoặc chữ Hán..." class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 text-center text-lg font-bold focus:outline-none focus:border-indigo-500 card-surface" />
+          <div class="flex gap-2">
+            <button type="button" onclick="revealTypingHint()" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Gợi ý</button>
+            <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">Kiểm tra đáp án</button>
+          </div>
+        </form>
+        <div id="typingFeedback" class="hidden text-center p-3.5 rounded-2xl text-sm font-semibold"></div>
+      </div>
+
+      <!-- Session Complete Screen -->
+      <div id="studyComplete" class="hidden bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-lg space-y-4 card-surface">
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <i data-lucide="trophy" class="w-8 h-8"></i>
+        </div>
+        <h3 class="text-2xl font-extrabold text-slate-900 dark-text">Hoàn thành phiên ôn tập!</h3>
+        <p class="text-sm text-slate-500" id="studyCompleteStats">Bạn đã ôn xong 10 thẻ từ vựng và nhận +100 XP.</p>
+        <div class="flex justify-center gap-3 pt-2">
+          <button onclick="restartStudy()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Học lại bộ này</button>
+          <button onclick="exitStudy()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Quay lại</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: CREATE / EDIT DECK -->
+  <div id="deckModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 card-surface">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900 dark-text" id="deckModalTitle">Tạo bộ thẻ mới</h3>
+        <button onclick="closeModal('deckModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveDeck(event)" class="space-y-4">
+        <input type="hidden" id="editDeckId" />
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên bộ thẻ *</label>
+          <input type="text" id="deckNameInput" required placeholder="VD: IELTS Academic Vocabulary" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mô tả ngắn</label>
+          <textarea id="deckDescInput" rows="2" placeholder="VD: Từ vựng học thuật kèm collocations & Hán tự..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('deckModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Lưu bộ thẻ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD / EDIT CARD (Structured like Vocabulary Book + Verified Auto Lookup) -->
+  <div id="cardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto card-surface">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900 dark-text" id="cardModalTitle">Thêm thẻ từ vựng (Chuẩn sách Vocabulary)</h3>
+          <p class="text-xs text-slate-500">Dán từ hoặc gõ xong rồi nhấn Enter / rời ô / bấm nút để tự động tra từ điển chuẩn</p>
+        </div>
+        <button onclick="closeModal('cardModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Auto Lookup Bar -->
+      <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-semibold text-indigo-800" id="lookupStatusText">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+            <span>Hỗ trợ khớp từ chính xác, lọc nghĩa thông dụng &amp; tự điền collocation/ví dụ ngắn.</span>
+          </div>
+          <button type="button" onclick="triggerAutoLookup(true)" id="autoLookupBtn" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+            <span>Tự động tra cứu &amp; điền</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 pt-1 border-t border-indigo-200/60">
+          <span class="font-semibold text-slate-600">Nguồn đối chiếu:</span>
+          <span class="text-emerald-700 font-semibold">Free Dictionary • Datamuse • MyMemory • pinyin-pro</span>
+          <span class="text-slate-300">|</span>
+          <a id="linkCambridge" href="https://dictionary.cambridge.org/" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-medium">Cambridge ↗</a>
+          <a id="linkOxford" href="https://www.oxfordlearnersdictionaries.com/" target="_blank" rel="noopener" class="text-indigo-600 hover:underline font-medium">Oxford ↗</a>
+          <a id="linkMdbg" href="https://www.mdbg.net/chinese/dictionary" target="_blank" rel="noopener" class="text-rose-600 hover:underline font-medium">MDBG Trung-Anh ↗</a>
+        </div>
+      </div>
+
+      <form onsubmit="saveCard(event)" class="space-y-3.5">
+        <input type="hidden" id="editCardId" />
+
+        <!-- Row 1: English + IPA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-indigo-600 mb-1">🇬🇧 Tiếng Anh (Headword)</label>
+            <input type="text" id="cardEnInput" placeholder="VD: adulthood, bond, adopt..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Phiên âm IPA</label>
+            <input type="text" id="cardIpaInput" placeholder="VD: /ˈæd.ʌlt.hʊd/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <!-- Row 2: Part of Speech + Register / Topic (Vocabulary Book Organization) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Từ loại (Part of Speech)</label>
+            <select id="cardPosInput" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface">
+              <option value="noun (n.)">Danh từ — noun (n.)</option>
+              <option value="verb (v.)">Động từ — verb (v.)</option>
+              <option value="adjective (adj.)">Tính từ — adjective (adj.)</option>
+              <option value="adverb (adv.)">Trạng từ — adverb (adv.)</option>
+              <option value="phrase / idiom">Cụm từ / Thành ngữ (phrase)</option>
+              <option value="collocation">Cụm kết hợp từ (collocation)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-violet-600 mb-1">Sắc thái / Chủ đề (Register &amp; Topic)</label>
+            <input type="text" id="cardRegisterInput" placeholder="VD: Academic / IELTS, Formal, Business..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <!-- Row 3: Chinese + Pinyin -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-rose-600 mb-1">🇨🇳 Tiếng Trung (Hán tự)</label>
+            <input type="text" id="cardZhInput" placeholder="VD: 成年, 纽带" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-chinese font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Phiên âm Pinyin</label>
+            <input type="text" id="cardPinyinInput" placeholder="VD: chéng nián, niǔ dài" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <!-- Row 4: Vietnamese Meaning & English Definition -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-emerald-600 mb-1">Nghĩa Tiếng Việt cốt lõi *</label>
+            <input type="text" id="cardMeaningInput" required placeholder="VD: Tuổi trưởng thành; mối liên kết..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Định nghĩa Anh-Anh (Sách Vocabulary)</label>
+            <input type="text" id="cardEnDefInput" placeholder="VD: the state or period of being fully grown..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <!-- Row 5: Collocations & Word Family / Synonyms -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-indigo-600 mb-1">Collocations (Cụm từ hay đi kèm)</label>
+            <input type="text" id="cardCollocInput" placeholder="VD: reach adulthood, enter adulthood..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-violet-600 mb-1">Word Family / Đồng - Trái nghĩa</label>
+            <input type="text" id="cardFamilyInput" placeholder="VD: adult (n/adj) • ≠ childhood" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <!-- Row 6: Examples -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Ví dụ Tiếng Anh (Ngắn gọn, chuẩn ngữ cảnh)</label>
+            <input type="text" id="cardExEnInput" placeholder="VD: Young people face new responsibilities in adulthood." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Ví dụ Tiếng Trung</label>
+            <input type="text" id="cardExZhInput" placeholder="VD: 年轻人在成年后要面对新的责任。" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-chinese focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Dịch nghĩa ví dụ</label>
+            <input type="text" id="cardExViInput" placeholder="VD: Người trẻ đối mặt với những trách nhiệm mới khi trưởng thành." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-amber-600 mb-1">Ghi chú nhớ nhanh / Phân biệt từ dễ nhầm</label>
+            <input type="text" id="cardNoteInput" placeholder="VD: Phân biệt adulthood (giai đoạn) vs adult (người lớn)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('cardModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Hủy</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Lưu thẻ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PDF BOOK SCANNER & VOCABULARY EXTRACTOR -->
+  <div id="pdfImportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto card-surface">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark-text">Quét sách, ảnh &amp; tạo Flashcard</h3>
+            <p class="text-xs text-slate-500">PDF (kể cả bản scan), ảnh chụp trang sách, hoặc văn bản dán vào</p>
+          </div>
+        </div>
+        <button onclick="closeModal('pdfImportModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Step 1: Upload & Range Settings -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1.5">1. Chọn PDF hoặc ảnh (được chọn nhiều ảnh)</label>
+          <input type="file" id="pdfFileInput" accept=".pdf,application/pdf,image/*" multiple class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer" />
+          <p id="pdfFileInfo" class="text-[11px] text-slate-500 mt-1.5">Trên điện thoại có thể chụp ảnh trực tiếp.</p>
+          <div class="mt-2 flex items-center gap-2 text-xs font-bold text-slate-600">Ngôn ngữ trong sách:
+            <select id="scanLang" class="px-2 py-1 rounded-lg border border-slate-200 bg-white"><option value="en">Tiếng Anh</option><option value="zh">Tiếng Trung</option></select>
+          </div>
+          <textarea id="scanTextInput" rows="2" placeholder="…hoặc dán đoạn văn / danh sách từ vào đây" class="mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"></textarea>
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase text-slate-600">2. Khoảng trang (cho PDF)</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="pdfPageStart" value="1" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center" />
+            <span class="text-xs text-slate-400">đến</span>
+            <input type="number" id="pdfPageEnd" value="15" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-center" />
+          </div>
+          <button type="button" onclick="scanPdfVocabulary()" id="scanPdfBtn" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <i data-lucide="scan-text" class="w-3.5 h-3.5"></i>
+            <span>Quét từ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Target Deck Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <label class="text-xs font-bold text-slate-600">Lưu vào bộ thẻ:</label>
+          <select id="pdfTargetDeckSelect" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white card-surface"></select>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer ml-1">
+            <input type="checkbox" id="pdfFilterBasicCheckbox" checked onchange="renderExtractedPdfWords()" class="rounded text-indigo-600" />
+            <span>Lọc bỏ từ cơ bản (the, and, is...)</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="toggleSelectAllPdfWords(true)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Chọn tất cả</button>
+          <button type="button" onclick="toggleSelectAllPdfWords(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Bỏ chọn</button>
+        </div>
+      </div>
+
+      <!-- Progress / Status -->
+      <div id="pdfScanStatus" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-800"></div>
+
+      <!-- Extracted Words List -->
+      <div id="pdfWordsContainer" class="border border-slate-200 rounded-2xl p-3 max-h-64 overflow-y-auto bg-slate-50/50">
+        <p class="text-xs text-slate-400 text-center py-8">Chọn file sách PDF và nhấn <strong>Quét từ</strong> để trích xuất từ vựng.</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <span class="text-xs text-slate-500" id="pdfSelectedCountText">Đã chọn: 0 từ (tối đa 25 từ/lượt tự động tra từ điển)</span>
+        <div class="flex items-center gap-2 justify-end">
+          <button type="button" onclick="closeModal('pdfImportModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold">Đóng</button>
+          <button type="button" onclick="importSelectedPdfWords()" id="importPdfWordsBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Tự tra nghĩa &amp; Thêm vào Flashcard</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: ACCOUNT MANAGEMENT (WITH PASSWORD & PERSISTENT STORAGE) -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto card-surface">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark-text">Tài khoản &amp; Bảo vệ dữ liệu</h3>
+            <p class="text-xs text-slate-500">Từ vựng dùng chung cả nhà, tiến độ riêng từng người</p>
+          </div>
+        </div>
+        <button onclick="closeModal('accountModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Current Account Status -->
+      <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase text-indigo-600">Đang đăng nhập</p>
+          <p class="text-sm font-extrabold text-slate-900" id="accCurrentName">Khách (Mặc định)</p>
+          <p class="text-xs text-slate-500" id="accCurrentMeta">0 bộ thẻ • 0 XP</p>
+        </div>
+        <button onclick="logoutToGuest()" id="logoutBtn" class="hidden px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold transition">Đăng xuất</button>
+      </div>
+
+      <form id="connectBox" onsubmit="saveConnection(event)" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+        <p class="text-xs font-bold uppercase text-amber-900">Kết nối cơ sở dữ liệu gia đình (1 lần)</p>
+        <input id="cfgUrlInput" placeholder="Dán link mời, hoặc URL Web App (…/exec)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="cfgCodeInput" placeholder="Mã gia đình (bỏ trống nếu dán link mời)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Kết nối</button>
+      </form>
+
+      <div id="authBox" class="space-y-4">
+        <form onsubmit="directLoginSubmit(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <p class="text-xs font-bold uppercase text-indigo-700">Đăng nhập</p>
+          <input id="directLoginNameInput" required placeholder="Tên tài khoản" autocomplete="username" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="password" id="directLoginPassInput" required placeholder="Mật khẩu" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Đăng nhập</button>
+        </form>
+        <form onsubmit="createAccount(event)" class="pt-3 border-t border-slate-100 space-y-2.5">
+          <p class="text-xs font-bold uppercase text-slate-500">Tạo tài khoản mới</p>
+          <input id="newAccNameInput" required maxlength="40" placeholder="Họ tên (VD: Minh Anh)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="password" id="newAccPassInput" required minlength="4" placeholder="Mật khẩu (từ 4 ký tự)" autocomplete="new-password" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block text-xs text-slate-500">Mục tiêu XP mỗi ngày
+            <input type="number" id="newAccGoalInput" value="50" min="10" max="500" step="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /></label>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold">Tạo tài khoản</button>
+        </form>
+      </div>
+
+      <div id="cloudBox" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+        <p class="text-xs font-bold uppercase text-slate-500">Đồng bộ tự động</p>
+        <p id="syncBadge" class="text-sm font-semibold text-slate-700"></p>
+        <div class="flex gap-2">
+          <button type="button" onclick="syncNow()" class="flex-1 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700">Đồng bộ ngay</button>
+          <button type="button" onclick="copyInvite()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Chép link mời người nhà</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: ATTENDANCE, STREAK & HISTORY (DUOLINGO STYLE) -->
+  <div id="progressModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto card-surface">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            <i data-lucide="flame" class="w-5 h-5 fill-orange-500"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark-text">Chuyên cần &amp; Lịch sử học từ</h3>
+            <p class="text-xs text-slate-500">Chấm điểm chuyên cần hằng ngày &amp; nhật ký ôn tập chi tiết</p>
+          </div>
+        </div>
+        <button onclick="closeModal('progressModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Streak & Score Cards -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 text-center">
+          <p class="text-[11px] font-bold uppercase text-orange-700">Chuỗi Streak</p>
+          <p class="text-2xl font-extrabold text-orange-600 mt-0.5"><span id="modalStreakDays">0</span> ngày</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
+          <p class="text-[11px] font-bold uppercase text-indigo-700">Tổng điểm XP</p>
+          <p class="text-2xl font-extrabold text-indigo-600 mt-0.5" id="modalTotalXP">0</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+          <p class="text-[11px] font-bold uppercase text-emerald-700">Điểm chuyên cần</p>
+          <p class="text-2xl font-extrabold text-emerald-600 mt-0.5"><span id="modalAttendanceScore">0</span>%</p>
+        </div>
+      </div>
+
+      <!-- 14-Day Attendance Calendar -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase text-slate-500">Bảng điểm danh 14 ngày gần nhất</p>
+          <span class="text-xs text-slate-500" id="modalGoalStatus">Mục tiêu: 50 XP/ngày</span>
+        </div>
+        <div id="attendanceGrid" class="grid grid-cols-7 gap-2"></div>
+      </div>
+
+      <!-- Study History Log -->
+      <div class="space-y-2">
+        <p class="text-xs font-bold uppercase text-slate-500">Lịch sử học từ gần đây</p>
+        <div id="studyHistoryList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: CSV & JSON BACKUP -->
+  <div id="csvModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 card-surface">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900 dark-text">Nhập / Xuất CSV &amp; Sao lưu dữ liệu</h3>
+        <button onclick="closeModal('csvModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <p class="text-xs font-bold uppercase text-slate-600">Sao lưu bộ thẻ (.JSON)</p>
+          <p class="text-xs text-slate-500">Dùng để chuyển dữ liệu sang máy khác hoặc khôi phục nếu trình duyệt xóa bộ nhớ.</p>
+          <div class="flex gap-2 pt-1">
+            <button onclick="exportFullBackup()" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Tải file sao lưu (.JSON)</button>
+            <label class="flex-1 py-2 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold text-center cursor-pointer">
+              Khôi phục (.JSON)
+              <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <p class="text-xs font-bold uppercase text-slate-600">Xuất / Nhập Excel CSV cho bộ thẻ</p>
+          <div class="flex gap-2">
+            <select id="csvDeckSelect" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"></select>
+            <button onclick="exportDeckCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Xuất CSV</button>
+          </div>
+          <label class="block w-full py-2 px-3 rounded-xl bg-white border border-dashed border-slate-300 hover:border-indigo-400 text-center text-xs font-semibold text-slate-600 cursor-pointer">
+            + Chọn file CSV để nhập thẻ vào bộ đã chọn
+            <input type="file" accept=".csv" onchange="importDeckCsv(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">Thông báo</span>
+  </div>
+
+  <script src="sync.js"></script>
+  <script src="scan.js"></script>
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 2. DEFAULT DATA (ORGANIZED IN VOCABULARY BOOK FORMAT)
+    // =========================================================================
+    function createDefaultDecks() {
+      const now = Date.now();
+      return [
+        {
+          id: 'deck_ielts_core',
+          title: 'IELTS Vocabulary (Chuẩn sách Cambridge)',
+          description: 'Từ vựng học thuật tổ chức theo Từ loại, Định nghĩa, Collocations, Word Family & Ngữ cảnh.',
+          cards: [
+            {
+              id: 'c_adulthood',
+              english: 'adulthood',
+              ipa: '/ˈæd.ʌlt.hʊd/',
+              pos: 'noun (n.)',
+              register: 'Academic / IELTS',
+              chinese: '成年',
+              pinyin: 'chéng nián',
+              meaning: 'Tuổi trưởng thành, giai đoạn trưởng thành',
+              enDef: 'the state or period of being fully grown or legally mature',
+              collocations: 'reach adulthood • enter adulthood • transition to adulthood',
+              wordFamily: 'adult (n./adj.) • ≠ childhood, adolescence',
+              exampleEn: 'Young people take on many new responsibilities when they enter adulthood.',
+              exampleZh: '年轻人在步入成年后会承担许多新的责任。',
+              exampleVi: 'Người trẻ đảm nhận nhiều trách nhiệm mới khi bước vào tuổi trưởng thành.',
+              memoryNote: 'Phân biệt: adulthood (giai đoạn trưởng thành) vs adult (người lớn).',
+              nextReview: now,
+              interval: 0,
+              reps: 0
+            },
+            {
+              id: 'c_bond',
+              english: 'bond',
+              ipa: '/bɒnd/',
+              pos: 'noun (n.)',
+              register: 'General & Academic',
+              chinese: '纽带；联系',
+              pinyin: 'niǔ dài ; lián xì',
+              meaning: 'Mối liên kết, sự gắn kết bền chặt',
+              enDef: 'a close connection joining two or more people or groups',
+              collocations: 'close/strong bond • emotional bond • form/forge a bond',
+              wordFamily: 'bond (v.) • bonding (n.) • bonded (adj.)',
+              exampleEn: 'Shared experiences help build a strong emotional bond between family members.',
+              exampleZh: '共同的经历有助于在家庭成员之间建立牢固的情感纽带。',
+              exampleVi: 'Những trải nghiệm chung giúp xây dựng mối gắn kết tình cảm bền chặt giữa các thành viên trong gia đình.',
+              memoryNote: 'Nghĩa gốc là sự gắn kết/mối liên hệ; trong tài chính mới mang nghĩa trái phiếu.',
+              nextReview: now,
+              interval: 0,
+              reps: 0
+            },
+            {
+              id: 'c_adopt',
+              english: 'adopt',
+              ipa: '/əˈdɒpt/',
+              pos: 'verb (v.)',
+              register: 'Academic / Business',
+              chinese: '采用；收养',
+              pinyin: 'cǎi yòng ; shōu yǎng',
+              meaning: 'Áp dụng, thông qua (phương pháp/chính sách); nhận nuôi',
+              enDef: 'to choose to take up, follow, or use a new method, idea, or policy',
+              collocations: 'adopt an approach/strategy • adopt a policy • widely adopted',
+              wordFamily: 'adoption (n.) • adoptive (adj.) • ≠ adapt (thích nghi)',
+              exampleEn: 'Many companies have adopted flexible working hours to boost productivity.',
+              exampleZh: '许多公司采用了灵活的工作时间以提高生产力。',
+              exampleVi: 'Nhiều công ty đã áp dụng giờ làm việc linh hoạt để nâng cao năng suất.',
+              memoryNote: 'Đừng nhầm adopt (áp dụng/nhận nuôi) với adapt (thích nghi/điều chỉnh).',
+              nextReview: now,
+              interval: 0,
+              reps: 0
+            }
+          ]
+        },
+        {
+          id: 'deck_footwear',
+          title: 'Footwear & Supply Chain (Anh - Trung)',
+          description: 'Thuật ngữ chuyên ngành sản xuất giày dép, vật tư và quản lý chất lượng.',
+          cards: [
+            {
+              id: 'c_last',
+              english: 'shoe last',
+              ipa: '/ʃuː lɑːst/',
+              pos: 'noun (n.)',
+              register: 'Footwear Manufacturing',
+              chinese: '鞋楦',
+              pinyin: 'xié xuàn',
+              meaning: 'Phom giày / Cốt giày',
+              enDef: 'a mechanical form shaped like a human foot used in shoemaking',
+              collocations: 'last grading • wooden/plastic last • lasting process',
+              wordFamily: 'lasting (n.) • toe lasting • heel lasting',
+              exampleEn: 'The accuracy of the shoe last directly determines the comfort and fit of the footwear.',
+              exampleZh: '鞋楦的精确度直接决定了鞋子的舒适度和合脚度。',
+              exampleVi: 'Độ chính xác của phom giày quyết định trực tiếp đến độ êm và độ vừa vặn của đôi giày.',
+              memoryNote: 'Trong ngành giày, "last" là danh từ chỉ phom giày (khác nghĩa "cuối cùng").',
+              nextReview: now,
+              interval: 0,
+              reps: 0
+            },
+            {
+              id: 'c_outsole',
+              english: 'outsole',
+              ipa: '/ˈaʊt.səʊl/',
+              pos: 'noun (n.)',
+              register: 'Footwear Components',
+              chinese: '大底',
+              pinyin: 'dà dǐ',
+              meaning: 'Đế ngoài của giày',
+              enDef: 'the outer sole of a shoe that makes direct contact with the ground',
+              collocations: 'rubber outsole • outsole bonding • slip-resistant outsole',
+              wordFamily: 'insole (lót trong) • midsole (đế giữa)',
+              exampleEn: 'We tested the rubber outsole for abrasion resistance and grip.',
+              exampleZh: '我们对橡胶大底进行了耐磨性和抓地力测试。',
+              exampleVi: 'Chúng tôi đã kiểm tra độ chống mài mòn và độ bám của đế ngoài cao su.',
+              memoryNote: 'Bộ 3 đế giày: Insole (lót) – Midsole (đế giữa) – Outsole (đế ngoài).',
+              nextReview: now,
+              interval: 0,
+              reps: 0
+            }
+          ]
+        }
+      ];
+    }
+
+    function currentUser() {
+      return appStore.users[appStore.currentUserId];
+    }
+
+    // =========================================================================
+    // 3. VERIFIED DICTIONARY LOOKUP (FIXES BOND / ADULTHOOD / DEBOUNCE ISSUES)
+    // =========================================================================
+    const CURATED_DICTIONARY = {
+      'adulthood': {
+        english: 'adulthood',
+        ipa: '/ˈæd.ʌlt.hʊd/',
+        pos: 'noun (n.)',
+        register: 'Academic / IELTS',
+        chinese: '成年',
+        pinyin: 'chéng nián',
+        meaning: 'Tuổi trưởng thành, giai đoạn trưởng thành',
+        enDef: 'the state or period of being fully grown or legally mature',
+        collocations: 'reach adulthood • enter adulthood • transition to adulthood',
+        wordFamily: 'adult (n./adj.) • ≠ childhood, adolescence',
+        exampleEn: 'Young people take on many new responsibilities when they enter adulthood.',
+        exampleZh: '年轻人在步入成年后会承担许多新的责任。',
+        exampleVi: 'Người trẻ đảm nhận nhiều trách nhiệm mới khi bước vào tuổi trưởng thành.',
+        memoryNote: 'Phân biệt: adulthood (giai đoạn trưởng thành) vs adult (người lớn).'
+      },
+      'bond': {
+        english: 'bond',
+        ipa: '/bɒnd/',
+        pos: 'noun (n.)',
+        register: 'General & Academic',
+        chinese: '纽带；联系',
+        pinyin: 'niǔ dài ; lián xì',
+        meaning: 'Mối liên kết, sự gắn kết bền chặt',
+        enDef: 'a close connection joining two or more people or groups',
+        collocations: 'close/strong bond • emotional bond • form/forge a bond',
+        wordFamily: 'bond (v.) • bonding (n.) • bonded (adj.)',
+        exampleEn: 'Shared experiences help build a strong emotional bond between family members.',
+        exampleZh: '共同的经历有助于在家庭成员之间建立牢固的情感纽带。',
+        exampleVi: 'Những trải nghiệm chung giúp xây dựng mối gắn kết tình cảm bền chặt giữa các thành viên trong gia đình.',
+        memoryNote: 'Nghĩa phổ thông là mối liên kết/sự gắn kết; trong kinh tế mới nghĩa là trái phiếu.'
+      },
+      'adopt': {
+        english: 'adopt',
+        ipa: '/əˈdɒpt/',
+        pos: 'verb (v.)',
+        register: 'Academic / Business',
+        chinese: '采用；收养',
+        pinyin: 'cǎi yòng ; shōu yǎng',
+        meaning: 'Áp dụng, thông qua (phương pháp/chính sách); nhận nuôi',
+        enDef: 'to choose to take up, follow, or use a new method, idea, or policy',
+        collocations: 'adopt an approach/strategy • adopt a policy • widely adopted',
+        wordFamily: 'adoption (n.) • adoptive (adj.) • ≠ adapt (thích nghi)',
+        exampleEn: 'Many companies have adopted flexible working hours to boost productivity.',
+        exampleZh: '许多公司采用了灵活的工作时间以提高生产力。',
+        exampleVi: 'Nhiều công ty đã áp dụng giờ làm việc linh hoạt để nâng cao năng suất.',
+        memoryNote: 'Tránh nhầm adopt (áp dụng/nhận nuôi) với adapt (thích nghi).'
+      },
+      'adolescence': {
+        english: 'adolescence',
+        ipa: '/ˌæd.əˈles.əns/',
+        pos: 'noun (n.)',
+        register: 'Academic / IELTS',
+        chinese: '青春期；青少年时期',
+        pinyin: 'qīng chūn qī',
+        meaning: 'Tuổi vị thành niên, thời niên thiếu',
+        enDef: 'the period following the onset of puberty during which a young person develops into an adult',
+        collocations: 'early/late adolescence • during adolescence',
+        wordFamily: 'adolescent (n./adj.) • adulthood (n.)',
+        exampleEn: 'Good guidance during adolescence helps teenagers build self-confidence.',
+        exampleZh: '青春期良好的引导有助于青少年建立自信。',
+        exampleVi: 'Sự định hướng tốt trong tuổi vị thành niên giúp thanh thiếu niên xây dựng sự tự tin.',
+        memoryNote: 'Giai đoạn chuyển tiếp giữa childhood (thơ ấu) và adulthood (trưởng thành).'
+      }
+    };
+
+    function toCleanPinyin(zhText) {
+      if (!zhText) return '';
+      try {
+        if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function') {
+          return window.pinyinPro.pinyin(zhText, { toneType: 'symbol', type: 'string' }).trim();
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function mapPosLabel(rawPos) {
+      const p = (rawPos || '').toLowerCase();
+      if (p.includes('noun')) return 'noun (n.)';
+      if (p.includes('verb')) return 'verb (v.)';
+      if (p.includes('adj')) return 'adjective (adj.)';
+      if (p.includes('adv')) return 'adverb (adv.)';
+      return 'phrase / idiom';
+    }
+
+    function pickBestShortSentence(candidates, targetWord) {
+      const lowerWord = (targetWord || '').toLowerCase();
+      const valid = (candidates || [])
+        .map(s => (s || '').replace(/\s+/g, ' ').trim())
+        .filter(s => s.length >= 18 && s.length <= 135 && !s.includes('http') && !s.includes('—'));
+      if (!valid.length) return '';
+      const withWord = valid.find(s => s.toLowerCase().includes(lowerWord));
+      return withWord || valid[0];
+    }
+
+    function isBadTranslation(translated, original) {
+      if (!translated) return true;
+      const t = translated.trim();
+      const o = (original || '').trim();
+      if (!t || t.toLowerCase() === o.toLowerCase()) return true;
+      if (t.toUpperCase() === t && t.length <= 6 && /^[A-Z]+$/.test(t)) return true;
+      if (t.includes('MYMEMORY WARNING') || t.includes('INVALID')) return true;
+      return false;
+    }
+
+    async function fetchTranslation(text, langPair, signal) {
+      if (!text) return '';
+      if (cloudReady()) {
+        try {
+          const [from, to] = langPair.split('|');
+          const out = await api('translate', { text, from, to }, signal);
+          if (out.text) return out.text.trim();
+        } catch (e) {}
+      }
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(langPair)}`;
+        const res = await fetch(url, { signal });
+        if (!res.ok) return '';
+        const data = await res.json();
+        const matches = Array.isArray(data.matches) ? data.matches : [];
+        // Prefer human/quality matches over noisy single-token MT
+        const sorted = matches
+          .filter(m => m && m.translation && !isBadTranslation(m.translation, text))
+          .sort((a, b) => (Number(b.quality) || 0) - (Number(a.quality) || 0));
+        if (sorted.length > 0) {
+          return sorted[0].translation.trim();
+        }
+        const main = data?.responseData?.translatedText || '';
+        return isBadTranslation(main, text) ? '' : main.trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function lookupWordData(rawQuery, sourceLang = 'en', signal = null) {
+      const clean = (rawQuery || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return null;
+
+      const lower = clean.toLowerCase();
+      if (sourceLang === 'en' && CURATED_DICTIONARY[lower]) {
+        return { ...CURATED_DICTIONARY[lower] };
+      }
+
+      if (sourceLang === 'zh') {
+        const pinyin = toCleanPinyin(clean);
+        const [viMeaning, enWord] = await Promise.all([
+          fetchTranslation(clean, 'zh-CN|vi', signal),
+          fetchTranslation(clean, 'zh-CN|en', signal)
+        ]);
+        let enDetails = null;
+        if (enWord && enWord.split(' ').length <= 3) {
+          enDetails = await lookupWordData(enWord, 'en', signal);
+        }
+        return {
+          english: enDetails?.english || enWord || '',
+          ipa: enDetails?.ipa || '',
+          pos: enDetails?.pos || 'phrase / idiom',
+          register: enDetails?.register || 'Bilingual',
+          chinese: clean,
+          pinyin: pinyin,
+          meaning: viMeaning || enDetails?.meaning || '',
+          enDef: enDetails?.enDef || '',
+          collocations: enDetails?.collocations || '',
+          wordFamily: enDetails?.wordFamily || '',
+          exampleEn: enDetails?.exampleEn || '',
+          exampleZh: enDetails?.exampleZh || '',
+          exampleVi: enDetails?.exampleVi || '',
+          memoryNote: ''
+        };
+      }
+
+      // English lookup with exact word match verification
+      let ipa = '';
+      let pos = 'noun (n.)';
+      let enDef = '';
+      let synonyms = [];
+      let exampleCandidates = [];
+
+      try {
+        const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`, { signal });
+        if (dictRes.ok) {
+          const entries = await dictRes.json();
+          if (Array.isArray(entries)) {
+            // Strictly match the exact headword so "adulthood" never falls back to "adult"
+            const exact = entries.find(item => (item.word || '').toLowerCase() === lower);
+            if (exact) {
+              ipa = exact.phonetic || (exact.phonetics || []).find(p => p && p.text)?.text || '';
+              const meanings = exact.meanings || [];
+              if (meanings.length > 0) {
+                pos = mapPosLabel(meanings[0].partOfSpeech);
+                const firstDef = (meanings[0].definitions || [])[0];
+                if (firstDef) enDef = firstDef.definition || '';
+                meanings.forEach(m => {
+                  (m.synonyms || []).slice(0, 3).forEach(s => synonyms.push(s));
+                  (m.definitions || []).forEach(d => {
+                    if (d.example) exampleCandidates.push(d.example);
+                  });
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fetch collocations & metadata from Datamuse API
+      let collocList = [];
+      try {
+        const dmRes = await fetch(`https://api.datamuse.com/words?rel_jjb=${encodeURIComponent(lower)}&max=4`, { signal });
+        if (dmRes.ok) {
+          const dmData = await dmRes.json();
+          if (Array.isArray(dmData)) {
+            collocList = dmData.map(x => `${x.word} ${lower}`);
+          }
+        }
+      } catch (e) {}
+
+      // Translate contextual phrase to get natural Vietnamese & Chinese meaning (avoids "bond" -> "nối")
+      const contextPhrase = enDef ? `${lower} (${enDef.split(';')[0].slice(0, 70)})` : lower;
+      const [viRaw, zhWordRaw] = await Promise.all([
+        fetchTranslation(lower, 'en|vi', signal),
+        fetchTranslation(lower, 'en|zh-CN', signal)
+      ]);
+
+      let viMeaning = viRaw;
+      if (!viMeaning || viMeaning.length <= 2) {
+        const viFromDef = await fetchTranslation(contextPhrase, 'en|vi', signal);
+        if (viFromDef) viMeaning = viFromDef.split('(')[0].trim();
+      }
+
+      const zhClean = (zhWordRaw || '').replace(/[a-zA-Z0-9\s]+/g, '').trim() || zhWordRaw;
+      const pinyin = toCleanPinyin(zhClean);
+
+      const exampleEn = pickBestShortSentence(exampleCandidates, lower);
+      let exampleZh = '';
+      let exampleVi = '';
+      if (exampleEn) {
+        [exampleZh, exampleVi] = await Promise.all([
+          fetchTranslation(exampleEn, 'en|zh-CN', signal),
+          fetchTranslation(exampleEn, 'en|vi', signal)
+        ]);
+      }
+
+      const uniqueSyns = [...new Set(synonyms)].slice(0, 3);
+
+      return {
+        english: clean,
+        ipa,
+        pos,
+        register: 'General / Academic',
+        chinese: zhClean,
+        pinyin,
+        meaning: viMeaning,
+        enDef,
+        collocations: collocList.join(' • '),
+        wordFamily: uniqueSyns.length ? `≈ ${uniqueSyns.join(', ')}` : '',
+        exampleEn,
+        exampleZh,
+        exampleVi,
+        memoryNote: ''
+      };
+    }
+
+    let lookupSeq = 0;
+    let lookupAbort = null;
+    let lookupTimer = null;
+
+    function updateExternalDictLinks(word) {
+      const w = encodeURIComponent((word || '').trim());
+      document.getElementById('linkCambridge').href = w ? `https://dictionary.cambridge.org/dictionary/english/${w}` : 'https://dictionary.cambridge.org/';
+      document.getElementById('linkOxford').href = w ? `https://www.oxfordlearnersdictionaries.com/definition/english/${w}` : 'https://www.oxfordlearnersdictionaries.com/';
+    }
+
+    function scheduleLookup(sourceLang, delayMs = 350) {
+      clearTimeout(lookupTimer);
+      lookupTimer = setTimeout(() => {
+        triggerAutoLookup(false, sourceLang);
+      }, delayMs);
+    }
+
+    async function triggerAutoLookup(force = false, preferredLang = null) {
+      const enVal = document.getElementById('cardEnInput').value.trim();
+      const zhVal = document.getElementById('cardZhInput').value.trim();
+
+      let lang = preferredLang;
+      if (!lang) {
+        lang = enVal ? 'en' : (zhVal ? 'zh' : null);
+      }
+      const query = lang === 'en' ? enVal : zhVal;
+      if (!query) {
+        if (force) showToast('Vui lòng nhập từ Tiếng Anh hoặc Tiếng Trung trước khi tra cứu.');
+        return;
+      }
+
+      if (lang === 'en') updateExternalDictLinks(query);
+
+      if (lookupAbort) lookupAbort.abort();
+      lookupAbort = new AbortController();
+      const mySeq = ++lookupSeq;
+
+      const statusEl = document.getElementById('lookupStatusText');
+      const btnEl = document.getElementById('autoLookupBtn');
+      btnEl.disabled = true;
+      btnEl.classList.add('opacity-60');
+      statusEl.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 text-indigo-600 animate-spin shrink-0"></i><span>Đang tra từ điển chuẩn cho "<strong>${escapeHtml(query)}</strong>"...</span>`;
+      lucide.createIcons();
+
+      const result = await lookupWordData(query, lang, lookupAbort.signal);
+
+      if (mySeq !== lookupSeq) return; // Discard stale response if user changed word
+
+      btnEl.disabled = false;
+      btnEl.classList.remove('opacity-60');
+
+      if (!result) {
+        statusEl.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 shrink-0"></i><span>Không tìm thấy dữ liệu tự động. Bạn có thể tự nhập hoặc tra Cambridge/Oxford bên dưới.</span>`;
+        lucide.createIcons();
+        return;
+      }
+
+      if (lang === 'en') {
+        if (result.ipa) document.getElementById('cardIpaInput').value = result.ipa;
+        if (result.pos) document.getElementById('cardPosInput').value = result.pos;
+        if (result.register && (force || !document.getElementById('cardRegisterInput').value)) {
+          document.getElementById('cardRegisterInput').value = result.register;
+        }
+        if (result.chinese && (force || !document.getElementById('cardZhInput').value)) {
+          document.getElementById('cardZhInput').value = result.chinese;
+        }
+        if (result.pinyin && (force || !document.getElementById('cardPinyinInput').value)) {
+          document.getElementById('cardPinyinInput').value = result.pinyin;
+        }
+      } else {
+        if (result.pinyin) document.getElementById('cardPinyinInput').value = result.pinyin;
+        if (result.english && (force || !document.getElementById('cardEnInput').value)) {
+          document.getElementById('cardEnInput').value = result.english;
+        }
+        if (result.ipa) document.getElementById('cardIpaInput').value = result.ipa;
+      }
+
+      if (result.meaning && (force || !document.getElementById('cardMeaningInput').value)) {
+        document.getElementById('cardMeaningInput').value = result.meaning;
+      }
+      if (result.enDef && (force || !document.getElementById('cardEnDefInput').value)) {
+        document.getElementById('cardEnDefInput').value = result.enDef;
+      }
+      if (result.collocations && (force || !document.getElementById('cardCollocInput').value)) {
+        document.getElementById('cardCollocInput').value = result.collocations;
+      }
+      if (result.wordFamily && (force || !document.getElementById('cardFamilyInput').value)) {
+        document.getElementById('cardFamilyInput').value = result.wordFamily;
+      }
+      if (result.exampleEn && (force || !document.getElementById('cardExEnInput').value)) {
+        document.getElementById('cardExEnInput').value = result.exampleEn;
+      }
+      if (result.exampleZh && (force || !document.getElementById('cardExZhInput').value)) {
+        document.getElementById('cardExZhInput').value = result.exampleZh;
+      }
+      if (result.exampleVi && (force || !document.getElementById('cardExViInput').value)) {
+        document.getElementById('cardExViInput').value = result.exampleVi;
+      }
+      if (result.memoryNote && (force || !document.getElementById('cardNoteInput').value)) {
+        document.getElementById('cardNoteInput').value = result.memoryNote;
+      }
+
+      statusEl.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Đã tra cứu chuẩn cho "<strong>${escapeHtml(query)}</strong>". Kiểm tra lại và nhấn Lưu thẻ.</span>`;
+      lucide.createIcons();
+    }
+
+    // Bind input events cleanly (NO firing mid-typing; only on paste, Enter, or blur)
+    function bindCardModalListeners() {
+      const enInput = document.getElementById('cardEnInput');
+      const zhInput = document.getElementById('cardZhInput');
+
+      enInput.addEventListener('paste', () => scheduleLookup('en', 120));
+      enInput.addEventListener('blur', () => {
+        if (enInput.value.trim()) scheduleLookup('en', 80);
+      });
+      enInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerAutoLookup(true, 'en');
+        }
+      });
+
+      zhInput.addEventListener('paste', () => scheduleLookup('zh', 120));
+      zhInput.addEventListener('blur', () => {
+        if (zhInput.value.trim()) scheduleLookup('zh', 80);
+      });
+      zhInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          triggerAutoLookup(true, 'zh');
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. PDF BOOK SCANNER & VOCABULARY EXTRACTOR
+    // =========================================================================
+    const STOP_WORDS = new Set([
+      'the','and','that','have','for','not','with','you','this','but','his','from','they','say','her','she','will','one','all','would','there','their','what','out','about','who','get','which','when','make','can','like','time','just','him','know','take','people','into','year','your','good','some','could','them','see','other','than','then','now','look','only','come','its','over','think','also','back','after','use','two','how','our','work','first','well','way','even','new','want','because','any','these','give','day','most','are','was','were','been','being','has','had','does','did','having','each','few','more','most','such','very','same','than','too','under','while','where','why','unit','page','exercise','answers','answer','example','examples','vocabulary','cambridge','ielts','book','test','part','section','listen','read','write','complete','sentences','words','word','match','correct','following'
+    ]);
+
+    
+    // 5. USER ACCOUNTS (WITH PASSWORD) & ATTENDANCE / STREAK / HISTORY
+    // =========================================================================
+    function computeStreakAndAttendance(user) {
+      const dailyXP = user.dailyXP || {};
+      const goal = user.dailyGoal || 50;
+      const today = todayKey();
+
+      // Calculate current streak (consecutive days up to today or yesterday)
+      let streak = 0;
+      const cursor = new Date();
+      const todayStr = todayKey();
+      if (!dailyXP[todayStr] || dailyXP[todayStr] <= 0) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (true) {
+        const key = cursor.getFullYear() + '-' + String(cursor.getMonth() + 1).padStart(2, '0') + '-' + String(cursor.getDate()).padStart(2, '0');
+        if ((dailyXP[key] || 0) > 0) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+
+      // 14-day attendance percentage
+      let activeDays14 = 0;
+      const last14 = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const xp = dailyXP[k] || 0;
+        if (xp > 0) activeDays14++;
+        last14.push({
+          key: k,
+          label: `${d.getDate()}/${d.getMonth() + 1}`,
+          xp,
+          metGoal: xp >= goal,
+          isToday: k === today
+        });
+      }
+
+      const attendanceScore = Math.round((activeDays14 / 14) * 100);
+      return { streak, attendanceScore, last14, todayXP: dailyXP[today] || 0, goal };
+    }
+
+    function recordStudyActivity(card, mode, isCorrect, xpEarned = 10) {
+      const user = currentUser();
+      const today = todayKey();
+      const entry = {
+        ts: Date.now(),
+        time: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }),
+        word: card.english || card.chinese, chinese: card.chinese || '', meaning: card.meaning || '',
+        mode, isCorrect, xp: xpEarned
+      };
+      user.xp = (user.xp || 0) + xpEarned;
+      user.dailyXP[today] = (user.dailyXP[today] || 0) + xpEarned;
+      const mine = user.myDays[today] || (user.myDays[today] = { xp: 0, history: [] });
+      mine.xp += xpEarned;
+      mine.history = [entry, ...mine.history].slice(0, 60);
+      user.history = [entry, ...user.history].slice(0, 100);
+      card.lastReview = Date.now();
+      saveAppStore();
+      updateHeaderAndStats();
+    }
+
+    function renderProgressModal() {
+      const user = currentUser();
+      const stats = computeStreakAndAttendance(user);
+      document.getElementById('modalStreakDays').textContent = stats.streak;
+      document.getElementById('modalTotalXP').textContent = user.xp || 0;
+      document.getElementById('modalAttendanceScore').textContent = stats.attendanceScore;
+      document.getElementById('modalGoalStatus').textContent = `Hôm nay: ${stats.todayXP}/${stats.goal} XP`;
+
+      document.getElementById('attendanceGrid').innerHTML = stats.last14.map(day => `
+        <div class="p-2 rounded-xl border text-center ${day.metGoal ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : (day.xp > 0 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-400')} ${day.isToday ? 'ring-2 ring-indigo-500' : ''}">
+          <p class="text-[10px] font-bold">${day.label}</p>
+          <p class="text-xs font-extrabold mt-0.5">${day.xp > 0 ? day.xp + ' XP' : '—'}</p>
+        </div>
+      `).join('');
+
+      const history = user.history || [];
+      const historyEl = document.getElementById('studyHistoryList');
+      if (!history.length) {
+        historyEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Chưa có lịch sử ôn tập. Hãy học một bộ thẻ để ghi nhận điểm chuyên cần!</p>`;
+      } else {
+        historyEl.innerHTML = history.map(h => `
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full ${h.isCorrect ? 'bg-emerald-500' : 'bg-amber-500'} shrink-0"></span>
+              <span class="font-bold text-slate-900 truncate">${escapeHtml(h.word)}</span>
+              ${h.chinese ? `<span class="text-rose-600 font-chinese">${escapeHtml(h.chinese)}</span>` : ''}
+              <span class="text-slate-500 truncate">— ${escapeHtml(h.meaning)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 ml-2">
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">+${h.xp} XP</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(h.time)}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 6. CORE DASHBOARD, DECKS, CARDS & STUDY ENGINE
+    // =========================================================================
+    let currentDeckId = null;
+    let studyQueue = [];
+    let studyIndex = 0;
+    let studyMode = 'flashcard';
+    let isCardFlipped = false;
+    let sessionXP = 0;
+
+    function navigateTo(view) {
+      ['dashboard', 'deck-detail', 'study'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'deck-detail') renderDeckDetail();
+      lucide.createIcons();
+    }
+
+    function updateHeaderAndStats() {
+      const user = currentUser();
+      const stats = computeStreakAndAttendance(user);
+      document.getElementById('headerUserName').textContent = user.name;
+      document.getElementById('headerStreak').textContent = stats.streak;
+      document.getElementById('headerXP').textContent = user.xp || 0;
+      document.getElementById('statTodayXP').textContent = stats.todayXP;
+      document.getElementById('statGoalXP').textContent = stats.goal;
+
+      const now = Date.now();
+      let total = 0, due = 0, mastered = 0;
+      user.decks.forEach(d => {
+        d.cards.forEach(c => {
+          total++;
+          if (!c.nextReview || c.nextReview <= now) due++;
+          if ((c.reps || 0) >= 2) mastered++;
+        });
+      });
+      document.getElementById('statTotalCards').textContent = total;
+      document.getElementById('statDueCards').textContent = due;
+      document.getElementById('statMasteredCards').textContent = mastered;
+    }
+
+    function renderDashboard() {
+      updateHeaderAndStats();
+      const user = currentUser();
+      const now = Date.now();
+      const grid = document.getElementById('decksGrid');
+
+      if (!user.decks.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white border border-slate-200 rounded-3xl"><p class="text-sm text-slate-500">Chưa có bộ thẻ nào. Hãy bấm <strong>Tạo bộ thẻ</strong> hoặc <strong>Quét từ sách / ảnh</strong>.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = user.decks.map(deck => {
+        const total = deck.cards.length;
+        const due = deck.cards.filter(c => !c.nextReview || c.nextReview <= now).length;
+        const mastered = deck.cards.filter(c => (c.reps || 0) >= 2).length;
+        const pct = total ? Math.round((mastered / total) * 100) : 0;
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4 card-surface">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-base text-slate-900 dark-text line-clamp-1">${escapeHtml(deck.title)}</h3>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openDeckModal('${deck.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600" title="Sửa bộ thẻ"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button onclick="deleteDeck('${deck.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-rose-600" title="Xóa bộ thẻ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 min-h-[32px]">${escapeHtml(deck.description || 'Bộ từ vựng song ngữ Anh - Trung')}</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-slate-600">${total} thẻ • <span class="text-amber-600">${due} cần ôn</span></span>
+                <span class="text-emerald-600">Thuộc ${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="startStudy('${deck.id}', 'flashcard')" ${total === 0 ? 'disabled' : ''} class="flex-1 py-2.5 px-3 rounded-xl ${total === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'} text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Học ngay
+              </button>
+              <button onclick="openDeckDetail('${deck.id}')" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="list" class="w-3.5 h-3.5"></i> Quản lý từ
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openDeckDetail(deckId) {
+      currentDeckId = deckId;
+      navigateTo('deck-detail');
+    }
+
+    function renderDeckDetail() {
+      const deck = currentUser().decks.find(d => d.id === currentDeckId);
+      if (!deck) return navigateTo('dashboard');
+      document.getElementById('detailDeckTitle').textContent = deck.title;
+      document.getElementById('detailDeckDesc').textContent = deck.description || '';
+      document.getElementById('detailDeckCount').textContent = `${deck.cards.length} thẻ`;
+      renderDeckCards();
+    }
+
+    function renderDeckCards() {
+      const deck = currentUser().decks.find(d => d.id === currentDeckId);
+      if (!deck) return;
+      const q = (document.getElementById('cardSearchInput').value || '').toLowerCase().trim();
+      const filter = document.getElementById('cardStatusFilter').value;
+      const now = Date.now();
+
+      const filtered = deck.cards.filter(c => {
+        if (filter === 'due' && c.nextReview && c.nextReview > now) return false;
+        if (filter === 'mastered' && (c.reps || 0) < 2) return false;
+        if (!q) return true;
+        return [c.english, c.chinese, c.pinyin, c.meaning, c.collocations, c.wordFamily]
+          .some(v => (v || '').toLowerCase().includes(q));
+      });
+
+      const listEl = document.getElementById('deckCardsList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-400 card-surface">Chưa có thẻ từ vựng nào khớp điều kiện. Bấm <strong>+ Thêm thẻ</strong> để tạo mới.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-2.5 card-surface">
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-lg font-extrabold text-slate-900 dark-text">${escapeHtml(c.english)}</span>
+                ${c.ipa ? `<span class="text-xs font-mono text-slate-500">${escapeHtml(c.ipa)}</span>` : ''}
+                ${c.pos ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escapeHtml(c.pos)}</span>` : ''}
+                ${c.register ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-violet-50 text-violet-700">${escapeHtml(c.register)}</span>` : ''}
+                <button onclick="speakText('${escapeAttr(c.english)}', 'en-US')" class="text-indigo-600 hover:text-indigo-800"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-lg font-bold text-rose-600 font-chinese">${escapeHtml(c.chinese)}</span>
+                ${c.pinyin ? `<span class="text-xs text-slate-500">${escapeHtml(c.pinyin)}</span>` : ''}
+                ${c.chinese ? `<button onclick="speakText('${escapeAttr(c.chinese)}', 'zh-CN')" class="text-rose-600 hover:text-rose-800"><i data-lucide="volume-2" class="w-4 h-4"></i></button>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openCardModal('${c.id}')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="deleteCard('${c.id}')" class="p-2 rounded-xl hover:bg-slate-100 text-slate-500 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+
+          <p class="text-sm font-bold text-emerald-700">${escapeHtml(c.meaning)}</p>
+          ${c.enDef ? `<p class="text-xs text-slate-500 italic">${escapeHtml(c.enDef)}</p>` : ''}
+
+          ${(c.collocations || c.wordFamily) ? `
+            <div class="flex flex-wrap gap-2 text-xs">
+              ${c.collocations ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-50/80 text-indigo-800"><strong>Collocations:</strong> ${escapeHtml(c.collocations)}</span>` : ''}
+              ${c.wordFamily ? `<span class="px-2.5 py-1 rounded-lg bg-violet-50/80 text-violet-800"><strong>Word Family:</strong> ${escapeHtml(c.wordFamily)}</span>` : ''}
+            </div>
+          ` : ''}
+
+          ${(c.exampleEn || c.exampleZh) ? `
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1">
+              ${c.exampleEn ? `<p class="text-slate-800 font-medium">${escapeHtml(c.exampleEn)}</p>` : ''}
+              ${c.exampleZh ? `<p class="text-rose-700 font-chinese font-medium">${escapeHtml(c.exampleZh)}</p>` : ''}
+              ${c.exampleVi ? `<p class="text-slate-500 italic">${escapeHtml(c.exampleVi)}</p>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // Deck CRUD
+    function openDeckModal(deckId = null) {
+      document.getElementById('editDeckId').value = deckId || '';
+      if (deckId) {
+        const deck = currentUser().decks.find(d => d.id === deckId);
+        document.getElementById('deckModalTitle').textContent = 'Chỉnh sửa bộ thẻ';
+        document.getElementById('deckNameInput').value = deck?.title || '';
+        document.getElementById('deckDescInput').value = deck?.description || '';
+      } else {
+        document.getElementById('deckModalTitle').textContent = 'Tạo bộ thẻ mới';
+        document.getElementById('deckNameInput').value = '';
+        document.getElementById('deckDescInput').value = '';
+      }
+      openModal('deckModal');
+    }
+
+    function saveDeck(e) {
+      e.preventDefault();
+      const id = document.getElementById('editDeckId').value;
+      const title = document.getElementById('deckNameInput').value.trim();
+      const description = document.getElementById('deckDescInput').value.trim();
+      if (!title) return;
+
+      const user = currentUser();
+      if (id) {
+        const deck = user.decks.find(d => d.id === id);
+        if (deck) {
+          deck.title = title;
+          deck.description = description;
+        }
+      } else {
+        user.decks.unshift({
+          id: newId('deck_'),
+          order: Date.now(),
+          title,
+          description,
+          cards: []
+        });
+      }
+      saveAppStore();
+      closeModal('deckModal');
+      renderDashboard();
+      if (currentDeckId === id) renderDeckDetail();
+      showToast('Đã lưu bộ thẻ thành công!');
+    }
+
+    function deleteDeck(deckId) {
+      if (!confirm('Bạn có chắc muốn xóa bộ thẻ này cùng toàn bộ thẻ bên trong?')) return;
+      const user = currentUser();
+      user.decks = user.decks.filter(d => d.id !== deckId);
+      saveAppStore();
+      renderDashboard();
+      showToast('Đã xóa bộ thẻ.');
+    }
+
+    // Card CRUD
+    function openCardModal(cardId = null) {
+      document.getElementById('editCardId').value = cardId || '';
+      const deck = currentUser().decks.find(d => d.id === currentDeckId);
+      const card = cardId ? deck?.cards.find(c => c.id === cardId) : null;
+
+      document.getElementById('cardModalTitle').textContent = card ? 'Chỉnh sửa thẻ từ vựng' : 'Thêm thẻ từ vựng (Chuẩn sách Vocabulary)';
+      document.getElementById('cardEnInput').value = card?.english || '';
+      document.getElementById('cardIpaInput').value = card?.ipa || '';
+      document.getElementById('cardPosInput').value = card?.pos || 'noun (n.)';
+      document.getElementById('cardRegisterInput').value = card?.register || '';
+      document.getElementById('cardZhInput').value = card?.chinese || '';
+      document.getElementById('cardPinyinInput').value = card?.pinyin || '';
+      document.getElementById('cardMeaningInput').value = card?.meaning || '';
+      document.getElementById('cardEnDefInput').value = card?.enDef || '';
+      document.getElementById('cardCollocInput').value = card?.collocations || '';
+      document.getElementById('cardFamilyInput').value = card?.wordFamily || '';
+      document.getElementById('cardExEnInput').value = card?.exampleEn || '';
+      document.getElementById('cardExZhInput').value = card?.exampleZh || '';
+      document.getElementById('cardExViInput').value = card?.exampleVi || '';
+      document.getElementById('cardNoteInput').value = card?.memoryNote || '';
+
+      updateExternalDictLinks(card?.english || '');
+      openModal('cardModal');
+    }
+
+    function saveCard(e) {
+      e.preventDefault();
+      const deck = currentUser().decks.find(d => d.id === currentDeckId);
+      if (!deck) return;
+
+      const cardId = document.getElementById('editCardId').value;
+      const payload = {
+        english: document.getElementById('cardEnInput').value.trim(),
+        ipa: document.getElementById('cardIpaInput').value.trim(),
+        pos: document.getElementById('cardPosInput').value,
+        register: document.getElementById('cardRegisterInput').value.trim(),
+        chinese: document.getElementById('cardZhInput').value.trim(),
+        pinyin: document.getElementById('cardPinyinInput').value.trim(),
+        meaning: document.getElementById('cardMeaningInput').value.trim(),
+        enDef: document.getElementById('cardEnDefInput').value.trim(),
+        collocations: document.getElementById('cardCollocInput').value.trim(),
+        wordFamily: document.getElementById('cardFamilyInput').value.trim(),
+        exampleEn: document.getElementById('cardExEnInput').value.trim(),
+        exampleZh: document.getElementById('cardExZhInput').value.trim(),
+        exampleVi: document.getElementById('cardExViInput').value.trim(),
+        memoryNote: document.getElementById('cardNoteInput').value.trim()
+      };
+
+      if (!payload.english && !payload.chinese) {
+        showToast('Vui lòng nhập ít nhất từ Tiếng Anh hoặc Tiếng Trung.');
+        return;
+      }
+
+      if (cardId) {
+        const existing = deck.cards.find(c => c.id === cardId);
+        if (existing) Object.assign(existing, payload);
+      } else {
+        deck.cards.unshift({
+          id: newId('c_'),
+          order: Date.now(),
+          ...payload,
+          nextReview: Date.now(),
+          interval: 0,
+          reps: 0
+        });
+      }
+
+      saveAppStore();
+      closeModal('cardModal');
+      renderDeckDetail();
+      updateHeaderAndStats();
+      showToast('Đã lưu thẻ từ vựng bền vững!');
+    }
+
+    function deleteCard(cardId) {
+      const deck = currentUser().decks.find(d => d.id === currentDeckId);
+      if (!deck) return;
+      deck.cards = deck.cards.filter(c => c.id !== cardId);
+      saveAppStore();
+      renderDeckDetail();
+      updateHeaderAndStats();
+      showToast('Đã xóa thẻ.');
+    }
+
+    // Study Session Logic
+    function startStudy(deckId, mode = 'flashcard') {
+      const deck = currentUser().decks.find(d => d.id === deckId);
+      if (!deck || !deck.cards.length) return;
+      currentDeckId = deckId;
+      studyQueue = [...deck.cards];
+      studyIndex = 0;
+      sessionXP = 0;
+      document.getElementById('studyDeckName').textContent = deck.title;
+      document.getElementById('studyComplete').classList.add('hidden');
+      navigateTo('study');
+      switchStudyMode(mode);
+    }
+
+    function restartStudy() {
+      startStudy(currentDeckId, studyMode);
+    }
+
+    function exitStudy() {
+      navigateTo(currentDeckId ? 'deck-detail' : 'dashboard');
+    }
+
+    function currentCard() {
+      return studyQueue[studyIndex] || studyQueue[0];
+    }
+
+    function switchStudyMode(mode) {
+      studyMode = mode;
+      ['flashcard', 'quiz', 'typing'].forEach(m => {
+        document.getElementById('studyMode-' + m).classList.toggle('hidden', m !== mode);
+        const btn = document.getElementById('modeBtn-' + m);
+        btn.className = m === mode
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+      document.getElementById('studyComplete').classList.add('hidden');
+      renderCurrentStudyCard();
+    }
+
+    function renderCurrentStudyCard() {
+      if (studyIndex >= studyQueue.length) {
+        ['flashcard', 'quiz', 'typing'].forEach(m => document.getElementById('studyMode-' + m).classList.add('hidden'));
+        document.getElementById('studyComplete').classList.remove('hidden');
+        document.getElementById('studyCompleteStats').textContent = `Bạn đã hoàn thành ${studyQueue.length} thẻ và nhận tổng cộng +${sessionXP} XP!`;
+        return;
+      }
+
+      const card = currentCard();
+      const pct = Math.round(((studyIndex + 1) / studyQueue.length) * 100);
+      document.getElementById('studyProgressText').textContent = `${studyIndex + 1} / ${studyQueue.length}`;
+      document.getElementById('studyProgressBar').style.width = `${pct}%`;
+
+      if (studyMode === 'flashcard') {
+        isCardFlipped = false;
+        document.getElementById('flashcardInner').classList.remove('rotate-y-180');
+        document.getElementById('fcEnglish').textContent = card.english || '—';
+        document.getElementById('fcIpa').textContent = card.ipa || '';
+        document.getElementById('fcPosBadge').textContent = card.pos || 'word';
+        const regBadge = document.getElementById('fcRegisterBadge');
+        if (card.register) {
+          regBadge.textContent = card.register;
+          regBadge.classList.remove('hidden');
+        } else {
+          regBadge.classList.add('hidden');
+        }
+        document.getElementById('fcChinese').textContent = card.chinese || '—';
+        document.getElementById('fcPinyin').textContent = card.pinyin || '';
+
+        const hintBox = document.getElementById('fcFrontHintBox');
+        if (card.collocations) {
+          document.getElementById('fcFrontHint').textContent = 'Collocations: ' + card.collocations;
+          hintBox.classList.remove('hidden');
+        } else {
+          hintBox.classList.add('hidden');
+        }
+
+        // Back
+        document.getElementById('fcBackWord').textContent = card.english || '';
+        document.getElementById('fcBackPos').textContent = card.pos || '';
+        document.getElementById('fcBackZh').textContent = card.chinese || '';
+        document.getElementById('fcBackPinyin').textContent = card.pinyin ? `(${card.pinyin})` : '';
+        document.getElementById('fcMeaning').textContent = card.meaning || '';
+        const enDefEl = document.getElementById('fcEnDef');
+        if (card.enDef) {
+          enDefEl.textContent = card.enDef;
+          enDefEl.classList.remove('hidden');
+        } else {
+          enDefEl.classList.add('hidden');
+        }
+        document.getElementById('fcCollocations').textContent = card.collocations || '—';
+        document.getElementById('fcWordFamily').textContent = card.wordFamily || '—';
+        document.getElementById('fcExampleEn').textContent = card.exampleEn || 'Chưa có câu ví dụ.';
+        document.getElementById('fcExampleZh').textContent = card.exampleZh || '';
+        document.getElementById('fcExampleVi').textContent = card.exampleVi || '';
+
+        const noteBox = document.getElementById('fcNoteBox');
+        if (card.memoryNote) {
+          document.getElementById('fcMemoryNote').textContent = card.memoryNote;
+          noteBox.classList.remove('hidden');
+        } else {
+          noteBox.classList.add('hidden');
+        }
+      } else if (studyMode === 'quiz') {
+        renderQuizCard(card);
+      } else if (studyMode === 'typing') {
+        renderTypingCard(card);
+      }
+      lucide.createIcons();
+    }
+
+    function flipCard() {
+      isCardFlipped = !isCardFlipped;
+      document.getElementById('flashcardInner').classList.toggle('rotate-y-180', isCardFlipped);
+    }
+
+    function prevStudyCard() {
+      if (studyIndex > 0) {
+        studyIndex--;
+        renderCurrentStudyCard();
+      } else {
+        showToast('Bạn đang ở thẻ đầu tiên.');
+      }
+    }
+
+    function skipToNextCard() {
+      const card = currentCard();
+      if (card) {
+        recordStudyActivity(card, 'Chuyển từ', true, 2);
+      }
+      studyIndex++;
+      renderCurrentStudyCard();
+    }
+
+    function rateCard(rating) {
+      const card = currentCard();
+      const now = Date.now();
+      const intervals = { 1: 0, 2: 12 * 3600 * 1000, 3: 24 * 3600 * 1000, 4: 4 * 24 * 3600 * 1000 };
+      card.nextReview = now + (intervals[rating] || 0);
+      card.reps = rating === 1 ? 0 : (card.reps || 0) + 1;
+
+      const xp = rating === 1 ? 5 : 10;
+      sessionXP += xp;
+      recordStudyActivity(card, 'Flashcard', rating >= 2, xp);
+
+      studyIndex++;
+      renderCurrentStudyCard();
+    }
+
+    function renderQuizCard(card) {
+      document.getElementById('quizPromptWord').textContent = card.english || card.chinese;
+      document.getElementById('quizPromptSub').textContent = `${card.chinese || ''} ${card.pinyin ? '(' + card.pinyin + ')' : ''}`;
+      document.getElementById('quizFeedback').classList.add('hidden');
+
+      const allCards = currentUser().decks.flatMap(d => d.cards);
+      const distractors = allCards
+        .filter(c => c.id !== card.id && c.meaning)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3)
+        .map(c => c.meaning);
+
+      while (distractors.length < 3) {
+        distractors.push(['Sự phát triển bền vững', 'Quản lý chất lượng sản xuất', 'Khả năng thích ứng linh hoạt'][distractors.length]);
+      }
+
+      const options = [card.meaning, ...distractors].sort(() => Math.random() - 0.5);
+      document.getElementById('quizOptions').innerHTML = options.map(opt => `
+        <button data-opt="${escapeHtml(opt)}" onclick="selectQuizOption(this, this.dataset.opt)" class="p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 text-left text-sm font-semibold transition bg-slate-50/50">
+          ${escapeHtml(opt)}
+        </button>
+      `).join('');
+    }
+
+    function selectQuizOption(btn, chosen) {
+      const card = currentCard();
+      const correct = chosen === card.meaning;
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden');
+      if (correct) {
+        btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-800');
+        fb.className = 'text-center p-3 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700';
+        fb.textContent = 'Chính xác! +15 XP';
+        sessionXP += 15;
+        recordStudyActivity(card, 'Trắc nghiệm', true, 15);
+      } else {
+        btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-800');
+        fb.className = 'text-center p-3 rounded-xl text-sm font-bold bg-rose-50 text-rose-700';
+        fb.textContent = `Chưa đúng. Đáp án chuẩn: ${card.meaning}`;
+        recordStudyActivity(card, 'Trắc nghiệm', false, 5);
+      }
+      setTimeout(() => {
+        studyIndex++;
+        renderCurrentStudyCard();
+      }, 1100);
+    }
+
+    function renderTypingCard(card) {
+      document.getElementById('typingMeaning').textContent = card.meaning;
+      const target = card.english || card.chinese;
+      document.getElementById('typingHint').textContent = `Gợi ý: ${target.charAt(0)}${'_'.repeat(Math.max(1, target.length - 1))} (${target.length} ký tự)`;
+      document.getElementById('typingInput').value = '';
+      document.getElementById('typingFeedback').classList.add('hidden');
+      setTimeout(() => document.getElementById('typingInput').focus(), 50);
+    }
+
+    function revealTypingHint() {
+      const card = currentCard();
+      document.getElementById('typingHint').textContent = `Đáp án gợi ý: ${card.english} • ${card.chinese}`;
+    }
+
+    function checkTypingAnswer(e) {
+      e.preventDefault();
+      const card = currentCard();
+      const ans = document.getElementById('typingInput').value.trim().toLowerCase();
+      if (!ans) return;
+      const isOk = ans === (card.english || '').toLowerCase() || ans === (card.chinese || '').toLowerCase();
+      const fb = document.getElementById('typingFeedback');
+      fb.classList.remove('hidden');
+      if (isOk) {
+        fb.className = 'text-center p-3.5 rounded-2xl text-sm font-bold bg-emerald-50 text-emerald-700';
+        fb.textContent = `Tuyệt vời! ${card.english} (${card.chinese}) +20 XP`;
+        sessionXP += 20;
+        recordStudyActivity(card, 'Gõ từ', true, 20);
+        setTimeout(() => {
+          studyIndex++;
+          renderCurrentStudyCard();
+        }, 1000);
+      } else {
+        fb.className = 'text-center p-3.5 rounded-2xl text-sm font-bold bg-rose-50 text-rose-700';
+        fb.textContent = `Chưa khớp! Đáp án đúng là: ${card.english} / ${card.chinese}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. SPEECH, CSV, BACKUP, MODALS & UTILITIES
+    // =========================================================================
+    function speakText(text, lang) {
+      if (!text || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+
+    function openModal(id) {
+      if (id === 'accountModal') renderAccountModal();
+      if (id === 'progressModal') renderProgressModal();
+      if (id === 'pdfImportModal') {
+        const sel = document.getElementById('pdfTargetDeckSelect');
+        sel.innerHTML = currentUser().decks.map(d => `<option value="${d.id}">${escapeHtml(d.title)}</option>`).join('');
+      }
+      if (id === 'csvModal') {
+        const sel = document.getElementById('csvDeckSelect');
+        sel.innerHTML = currentUser().decks.map(d => `<option value="${d.id}">${escapeHtml(d.title)}</option>`).join('');
+      }
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function exportFullBackup() {
+      const blob = new Blob([JSON.stringify({ version: 6, decks: currentUser().decks }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `bilingual_flash_backup_${todayKey()}.json`;
+      a.click();
+      showToast('Đã tải file sao lưu JSON!');
+    }
+
+    // Nhận cả bản sao lưu cũ (users) lẫn bản mới (decks); chỉ thêm, không xoá.
+    async function importFullBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = parsed.decks || Object.values(parsed.users || {}).flatMap(u => u.decks || []);
+        const user = currentUser();
+        const seen = new Set(user.decks.flatMap(d => d.cards.map(c => c.id)));
+        let count = 0;
+        incoming.forEach(src => {
+          let deck = user.decks.find(d => d.id === src.id);
+          if (!deck) {
+            deck = { id: src.id || newId('deck_'), title: src.title, description: src.description || '', order: Date.now(), cards: [] };
+            user.decks.unshift(deck);
+          }
+          (src.cards || []).forEach(c => {
+            if (seen.has(c.id)) return;
+            seen.add(c.id);
+            deck.cards.push({ ...c, id: c.id || newId('c_') });
+            count++;
+          });
+        });
+        saveAppStore();
+        refreshAllUI();
+        closeModal('csvModal');
+        showToast(`Đã khôi phục thêm ${count} thẻ.`);
+      } catch (err) {
+        showToast('File JSON không hợp lệ.');
+      }
+      e.target.value = '';
+    }
+
+    function exportDeckCsv() {
+      const deckId = document.getElementById('csvDeckSelect').value;
+      const deck = currentUser().decks.find(d => d.id === deckId);
+      if (!deck) return;
+      const headers = ['english','ipa','pos','register','chinese','pinyin','meaning','enDef','collocations','wordFamily','exampleEn','exampleZh','exampleVi','memoryNote'];
+      const rows = [headers.join(',')].concat(deck.cards.map(c =>
+        headers.map(h => `"${String(c[h] || '').replace(/"/g, '""')}"`).join(',')
+      ));
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${deck.title.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
+      a.click();
+    }
+
+    function parseCsv(text) {
+      const rows = [[]];
+      let cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { rows[rows.length - 1].push(cell); cell = ''; }
+        else if (ch === '\n') { rows[rows.length - 1].push(cell.replace(/\r$/, '')); cell = ''; rows.push([]); }
+        else cell += ch;
+      }
+      rows[rows.length - 1].push(cell);
+      return rows.filter(r => r.some(c => c.trim()));
+    }
+
+    function importDeckCsv(e) {
+      const file = e.target.files && e.target.files[0];
+      const deckId = document.getElementById('csvDeckSelect').value;
+      const deck = currentUser().decks.find(d => d.id === deckId);
+      if (!file || !deck) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = parseCsv(reader.result.replace(/^\uFEFF/, ''));
+        if (lines.length < 2) return;
+        let count = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].map(s => s.trim());
+          if (cols[0] || cols[4]) {
+            deck.cards.unshift({
+              id: newId('c_'),
+              order: Date.now() - i,
+              english: cols[0] || '',
+              ipa: cols[1] || '',
+              pos: cols[2] || 'noun (n.)',
+              register: cols[3] || '',
+              chinese: cols[4] || '',
+              pinyin: cols[5] || '',
+              meaning: cols[6] || '',
+              enDef: cols[7] || '',
+              collocations: cols[8] || '',
+              wordFamily: cols[9] || '',
+              exampleEn: cols[10] || '',
+              exampleZh: cols[11] || '',
+              exampleVi: cols[12] || '',
+              memoryNote: cols[13] || '',
+              nextReview: Date.now(),
+              interval: 0,
+              reps: 0
+            });
+            count++;
+          }
+        }
+        saveAppStore();
+        refreshAllUI();
+        closeModal('csvModal');
+        showToast(`Đã nhập ${count} thẻ từ file CSV!`);
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleDarkMode() {
+      appStore.darkMode = !appStore.darkMode;
+      saveAppStore();
+      applyTheme();
+    }
+
+    function applyTheme() {
+      const dark = Boolean(appStore.darkMode);
+      const body = document.getElementById('appBody');
+      const header = document.getElementById('mainHeader');
+      body.classList.toggle('bg-slate-950', dark);
+      body.classList.toggle('text-slate-100', dark);
+      body.classList.toggle('bg-slate-50', !dark);
+      body.classList.toggle('text-slate-900', !dark);
+      header.classList.toggle('bg-slate-900/90', dark);
+      header.classList.toggle('border-slate-800', dark);
+      header.classList.toggle('bg-white/90', !dark);
+      header.classList.toggle('border-slate-200', !dark);
+
+      document.querySelectorAll('.card-surface').forEach(el => {
+        el.classList.toggle('bg-slate-900', dark);
+        el.classList.toggle('border-slate-800', dark);
+        el.classList.toggle('text-slate-100', dark);
+        el.classList.toggle('bg-white', !dark);
+        el.classList.toggle('border-slate-200', !dark);
+      });
+      document.querySelectorAll('.dark-text').forEach(el => {
+        el.classList.toggle('text-white', dark);
+        el.classList.toggle('text-slate-900', !dark);
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function refreshAllUI() {
+      renderDashboard();
+      if (currentDeckId && !document.getElementById('view-deck-detail').classList.contains('hidden')) {
+        renderDeckDetail();
+      }
+      applyTheme();
+    }
+
+    // Keyboard shortcuts for study
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('view-study').classList.contains('hidden')) return;
+      if (studyMode !== 'flashcard') return;
+      if (document.querySelector('.fixed.inset-0:not(.hidden)')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        flipCard();
+      } else if (['1','2','3','4'].includes(e.key)) {
+        rateCard(Number(e.key));
+      }
+    });
+
+    // Init
+    bindCardModalListeners();
+    initStore().then(() => {
+      refreshAllUI();
+      lucide.createIcons();
+      if (!state.session) openModal('accountModal');
+      syncNow();
+    });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
