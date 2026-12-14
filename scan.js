@@ -76,7 +76,7 @@ async function scanPdfVocabulary() {
   const lang = document.getElementById('scanLang').value;
   const btn = document.getElementById('scanPdfBtn');
   btn.disabled = true;
-  let ocr = null, label = '', useGoogle = cloudReady(), usedBrowserOcr = false;
+  let ocr = null, label = '', useGoogle = cloudReady(), usedBrowserOcr = false, googleError = '';
   const readImage = async (canvas) => {
     const parts = splitColumns(canvas);
     const out = [];
@@ -90,6 +90,7 @@ async function scanPdfVocabulary() {
           continue;
         } catch (e) {
           console.warn('Google OCR', e);
+          googleError = String(e.message || e);
           useGoogle = false;
         }
       }
@@ -148,7 +149,7 @@ async function scanPdfVocabulary() {
         ? `Tìm thấy ${extractedPdfCandidates.length} từ. Đã chọn sẵn ${picked} từ – bấm vào để chọn/bỏ.`
         : 'Không tìm thấy từ nào. Hãy thử ảnh rõ hơn, chụp thẳng, đủ sáng.';
     }
-    if (usedBrowserOcr && cloudReady()) message += ' ⚠️ Chưa dùng được Google OCR nên dấu tiếng Việt có thể sai.';
+    if (usedBrowserOcr && cloudReady()) message += ` ⚠️ Chưa dùng được Google OCR nên dấu tiếng Việt có thể sai. Lý do: ${googleError}`;
     scanStatus(message);
     renderExtractedPdfWords();
   } catch (err) {
