@@ -26,7 +26,7 @@ function loadTesseract() {
 }
 async function createOcr(label) {
   await loadTesseract();
-  const lang = document.getElementById('scanLang').value === 'zh' ? 'chi_sim' : 'eng';
+  const lang = document.getElementById('scanLang').value === 'zh' ? 'chi_sim' : ['eng', 'vie'];
   return Tesseract.createWorker(lang, 1, {
     logger: (m) => { if (m.status === 'recognizing text') scanStatus(`${label()} – nhận dạng ${Math.round(m.progress * 100)}%`); }
   });
@@ -45,14 +45,60 @@ async function prepareImage(file) {
   return canvas;
 }
 
+/** Ảnh chia 2 cột thì cắt đôi ở khoảng trắng giữa, để không bị đọc lẫn dòng. */
+function splitColumns(canvas) {
+  const { width: W, height: H } = canvas;
+  const px = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+  let best = [0, 0], start = null;
+  for (let x = Math.floor(W * 0.3); x < W * 0.7; x++) {
+    let ink = 0;
+    for (let y = 0; y < H; y += 2) if (px[(y * W + x) * 4] < 120) ink++;
+    if (ink / (H / 2) < 0.065) {
+      if (start === null) start = x;
+      if (x - start > best[1] - best[0]) best = [start, x];
+    } else start = null;
+  }
+  if (best[1] - best[0] < W * 0.015) return [canvas];
+  const mid = Math.round((best[0] + best[1]) / 2);
+  return [[0, mid], [mid, W]].map(([a, b]) => {
+    const part = document.createElement('canvas');
+    part.width = b - a;
+    part.height = H;
+    part.getContext('2d').drawImage(canvas, a, 0, b - a, H, 0, 0, b - a, H);
+    return part;
+  });
+}
+
 async function scanPdfVocabulary() {
   const files = Array.from(document.getElementById('pdfFileInput').files || []);
   const pasted = document.getElementById('scanTextInput').value.trim();
   if (!files.length && !pasted) return showToast('Hãy chọn PDF, ảnh, hoặc dán văn bản trước.');
+  const lang = document.getElementById('scanLang').value;
   const btn = document.getElementById('scanPdfBtn');
   btn.disabled = true;
-  let ocr = null, label = '';
-  const getOcr = async () => ocr || (ocr = await createOcr(() => label));
+  let ocr = null, label = '', useGoogle = cloudReady(), usedBrowserOcr = false;
+  const readImage = async (canvas) => {
+    const parts = splitColumns(canvas);
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const name = parts.length > 1 ? `${label} (cột ${i + 1})` : label;
+      if (useGoogle) {
+        scanStatus(`${name} – Google đang đọc chữ…`);
+        try {
+          const image = parts[i].toDataURL('image/jpeg', 0.92).split(',')[1];
+          out.push((await api('ocr', { image, lang })).text);
+          continue;
+        } catch (e) {
+          console.warn('Google OCR', e);
+          useGoogle = false;
+        }
+      }
+      usedBrowserOcr = true;
+      if (!ocr) ocr = await createOcr(() => label);
+      out.push((await ocr.recognize(parts[i])).data.text);
+    }
+    return out.join('\n');
+  };
   const texts = pasted ? [pasted] : [];
   try {
     for (const file of files) {
@@ -69,13 +115,12 @@ async function scanPdfVocabulary() {
           const content = await page.getTextContent();
           let text = content.items.map((i) => i.str + (i.hasEOL ? '\n' : '')).join(' ');
           if (text.replace(/\s/g, '').length < 40 && ocrPages < 15) {
-            // Trang là ảnh scan: vẽ ra rồi nhận dạng chữ
             const viewport = page.getViewport({ scale: 2 });
             const canvas = document.createElement('canvas');
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-            text = (await (await getOcr()).recognize(canvas)).data.text;
+            text = await readImage(canvas);
             ocrPages++;
           }
           texts.push(text);
@@ -84,14 +129,27 @@ async function scanPdfVocabulary() {
       } else {
         label = file.name;
         scanStatus(`${label} – đang chuẩn bị ảnh…`);
-        texts.push((await (await getOcr()).recognize(await prepareImage(file))).data.text);
+        texts.push(await readImage(await prepareImage(file)));
       }
     }
-    extractedPdfCandidates = buildCandidates(texts.join('\n'), document.getElementById('scanLang').value);
-    const picked = extractedPdfCandidates.filter((x) => x.selected).length;
-    scanStatus(extractedPdfCandidates.length
-      ? `Tìm thấy ${extractedPdfCandidates.length} từ. Đã chọn sẵn ${picked} từ – bấm vào để chọn/bỏ.`
-      : 'Không tìm thấy từ nào. Hãy thử ảnh rõ hơn, chụp thẳng, đủ sáng.');
+    const raw = texts.join('\n').normalize('NFC');
+    const list = parsePhraseList(raw, usedBrowserOcr);
+    let message;
+    if (list.length >= 3) {
+      extractedPdfCandidates = list;
+      message = `Tìm thấy ${list.length} cụm từ kèm nghĩa. Kiểm tra lại rồi bấm thêm (sửa trực tiếp trong ô nếu sai).`;
+    } else {
+      // Văn bản thường: bỏ phiên âm /.../ và dấu lạc vào chữ tiếng Anh
+      let plain = raw.replace(/\/[^\/\n]{1,60}\//g, ' ');
+      if (lang === 'en') plain = stripMarks(plain);
+      extractedPdfCandidates = buildCandidates(plain, lang);
+      const picked = extractedPdfCandidates.filter((x) => x.selected).length;
+      message = extractedPdfCandidates.length
+        ? `Tìm thấy ${extractedPdfCandidates.length} từ. Đã chọn sẵn ${picked} từ – bấm vào để chọn/bỏ.`
+        : 'Không tìm thấy từ nào. Hãy thử ảnh rõ hơn, chụp thẳng, đủ sáng.';
+    }
+    if (usedBrowserOcr && cloudReady()) message += ' ⚠️ Chưa dùng được Google OCR nên dấu tiếng Việt có thể sai.';
+    scanStatus(message);
     renderExtractedPdfWords();
   } catch (err) {
     console.error(err);
@@ -102,6 +160,38 @@ async function scanPdfVocabulary() {
     if (ocr) await ocr.terminate();
     btn.disabled = false;
   }
+}
+
+const stripMarks = (s) => s.replace(/\bơn\b/g, 'an').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+
+/** Nhận dạng danh sách "Cụm từ: /phiên âm/ – nghĩa" hoặc "cụm từ – nghĩa". */
+function parsePhraseList(text, noisyIpa) {
+  const existing = new Set(currentUser().decks.flatMap((d) => d.cards).map((c) => String(c.english || '').toLowerCase()));
+  const found = new Map();
+  const add = (phrase, ipa, meaning) => {
+    const word = stripMarks(phrase).replace(/\s+/g, ' ').trim();
+    const clean = meaning.replace(/^[\s\-–—:=]+/, '').replace(/[\s•·°*«„¿|,;.]+$/, '').replace(/\s+[a-z°]$/, '').trim();
+    const key = word.toLowerCase();
+    if (word.length < 3 || word.split(' ').length > 8 || !clean || found.has(key)) return;
+    found.set(key, { word, meaning: clean, ipa: noisyIpa || !ipa ? '' : `/${ipa.trim()}/`, phrase: true, exists: existing.has(key), selected: !existing.has(key) });
+  };
+
+  const entry = /([A-Z][A-Za-zÀ-ỹ'’ ()]{2,60}?)\s*[:：]\s*\/([^\/\n]{1,80})\//g;
+  const hits = [...text.matchAll(entry)];
+  hits.forEach((m, i) => {
+    const rest = text.slice(m.index + m[0].length, hits[i + 1]?.index ?? text.length);
+    const meaning = rest.replace(/^[\s\-–—]+/, '').split('\n')[0].replace(/\s[•*«°„]\s.*$/, '').replace(/\s[se]$/, '');
+    add(m[1], m[2], meaning);
+  });
+
+  if (found.size < 3) {
+    for (const line of text.split('\n')) {
+      const m = line.match(/^\W*([A-Za-z][A-Za-z'’ ]{2,60}?)\s*(?::|=|\t|\s[-–—]\s)\s*(.+)$/);
+      // chỉ nhận khi vế sau là tiếng Việt hoặc tiếng Trung
+      if (m && /[À-ỹ\p{Script=Han}]/u.test(m[2])) add(m[1], '', m[2]);
+    }
+  }
+  return [...found.values()];
 }
 
 function buildCandidates(raw, lang) {
@@ -164,10 +254,25 @@ function buildCandidates(raw, lang) {
 
 function visibleCandidates() {
   const filter = document.getElementById('pdfFilterBasicCheckbox').checked;
-  return extractedPdfCandidates.filter((x) => !filter || !isBasicWord(x.word));
+  return extractedPdfCandidates.filter((x) => x.phrase || !filter || !isBasicWord(x.word));
+}
+const importLimit = () => (extractedPdfCandidates[0]?.phrase ? 200 : 25);
+function renderPhraseList(container) {
+  const field = 'class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"';
+  container.innerHTML = '<div class="space-y-2">' + extractedPdfCandidates.map((item, i) => `
+    <div class="flex items-center gap-2">
+      <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="togglePdfWord(${i})" class="rounded text-indigo-600" />
+      <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-1">
+        <input value="${escapeHtml(item.word)}" oninput="extractedPdfCandidates[${i}].word=this.value" ${field} />
+        <input value="${escapeHtml(item.meaning)}" oninput="extractedPdfCandidates[${i}].meaning=this.value" ${field} />
+      </div>
+      ${item.exists ? '<span class="text-[10px] text-slate-500 shrink-0">Đã có</span>' : ''}
+    </div>`).join('') + '</div>';
+  updatePdfSelectedCounter();
 }
 function renderExtractedPdfWords() {
   const container = document.getElementById('pdfWordsContainer');
+  if (extractedPdfCandidates[0]?.phrase) return renderPhraseList(container);
   const visible = visibleCandidates();
   container.innerHTML = !visible.length
     ? '<p class="text-xs text-slate-400 text-center py-8">Chưa có từ vựng hiển thị.</p>'
@@ -187,49 +292,59 @@ function togglePdfWord(i) {
 }
 function toggleSelectAllPdfWords(on) {
   extractedPdfCandidates.forEach((x) => { x.selected = false; });
-  if (on) visibleCandidates().filter((x) => !x.exists).slice(0, 25).forEach((x) => { x.selected = true; });
+  if (on) visibleCandidates().filter((x) => !x.exists).slice(0, importLimit()).forEach((x) => { x.selected = true; });
   renderExtractedPdfWords();
 }
 function updatePdfSelectedCounter() {
   const n = extractedPdfCandidates.filter((x) => x.selected).length;
-  document.getElementById('pdfSelectedCountText').textContent = `Đã chọn: ${n} từ (tối đa 25 từ/lượt)`;
+  document.getElementById('pdfSelectedCountText').textContent = `Đã chọn: ${n} mục (tối đa ${importLimit()}/lượt)`;
+}
+
+async function buildCard(item, lang) {
+  const card = { id: newId('c_'), nextReview: 0, interval: 0, reps: 0 };
+  let info = {};
+  if (item.phrase) {
+    const chinese = (await fetchTranslation(item.word, 'en|zh-CN')).replace(/^[\s.,。]+|[\s.,。]+$/g, '');
+    info = { english: item.word, ipa: item.ipa, meaning: item.meaning, chinese, pinyin: toCleanPinyin(chinese), pos: 'phrase / idiom', register: 'Collocation' };
+  } else {
+    info = (await lookupWordData(item.word, lang)) || {};
+  }
+  CARD_FIELDS.forEach((f) => { card[f] = info[f] || ''; });
+  card.english = card.english || (lang === 'en' ? item.word : '');
+  card.chinese = card.chinese || (lang === 'zh' ? item.word : '');
+  card.pos = card.pos || 'noun (n.)';
+  card.meaning = card.meaning || '(Chưa có nghĩa – bấm sửa để bổ sung)';
+  // Ưu tiên câu ví dụ lấy đúng từ sách
+  if (item.sentence && !card.exampleEn && lang === 'en') {
+    card.exampleEn = item.sentence;
+    [card.exampleZh, card.exampleVi] = await Promise.all([
+      fetchTranslation(item.sentence, 'en|zh-CN'), fetchTranslation(item.sentence, 'en|vi')]);
+  }
+  return card;
 }
 
 async function importSelectedPdfWords() {
-  const selected = extractedPdfCandidates.filter((x) => x.selected).slice(0, 25);
-  if (!selected.length) return showToast('Hãy chọn ít nhất 1 từ.');
+  const selected = extractedPdfCandidates.filter((x) => x.selected && x.word.trim()).slice(0, importLimit());
+  if (!selected.length) return showToast('Hãy chọn ít nhất 1 mục.');
   const deckId = document.getElementById('pdfTargetDeckSelect').value;
   const lang = document.getElementById('scanLang').value;
   const btn = document.getElementById('importPdfWordsBtn');
   btn.disabled = true;
   let added = 0;
+  const order = Date.now();
   try {
-    for (let i = 0; i < selected.length; i++) {
-      const item = selected[i];
-      scanStatus(`Đang tra nghĩa (${i + 1}/${selected.length}): "${item.word}"…`);
-      const info = (await lookupWordData(item.word, lang)) || {};
+    for (let i = 0; i < selected.length; i += 4) {
+      scanStatus(`Đang tạo thẻ ${Math.min(i + 4, selected.length)}/${selected.length}… (đừng đóng trang)`);
+      const batch = selected.slice(i, i + 4);
+      const cards = await Promise.all(batch.map((item) => buildCard(item, lang)));
       // Lấy lại bộ thẻ sau mỗi lần chờ vì đồng bộ có thể vừa cập nhật dữ liệu
       const deck = currentUser().decks.find((d) => d.id === deckId);
       if (!deck) break;
-      const card = { id: newId('c_'), order: Date.now(), nextReview: 0, interval: 0, reps: 0 };
-      CARD_FIELDS.forEach((f) => { card[f] = info[f] || ''; });
-      card.english = card.english || (lang === 'en' ? item.word : '');
-      card.chinese = card.chinese || (lang === 'zh' ? item.word : '');
-      card.pos = card.pos || 'noun (n.)';
-      card.meaning = card.meaning || '(Chưa có nghĩa – bấm sửa để bổ sung)';
-      // Ưu tiên câu ví dụ lấy đúng từ sách
-      if (item.sentence && !card.exampleEn && lang === 'en') {
-        card.exampleEn = item.sentence;
-        [card.exampleZh, card.exampleVi] = await Promise.all([
-          fetchTranslation(item.sentence, 'en|zh-CN'), fetchTranslation(item.sentence, 'en|vi')]);
-      }
-      const fresh = currentUser().decks.find((d) => d.id === deckId);
-      if (!fresh) break;
-      fresh.cards.unshift(card);
+      cards.forEach((card, j) => { card.order = order - i - j; deck.cards.push(card); });
+      deck.cards.sort((a, b) => (b.order || 0) - (a.order || 0));
       saveAppStore();
-      item.selected = false;
-      item.exists = true;
-      added++;
+      batch.forEach((item) => { item.selected = false; item.exists = true; });
+      added += cards.length;
     }
   } finally {
     btn.disabled = false;
