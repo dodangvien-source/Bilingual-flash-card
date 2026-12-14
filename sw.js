@@ -1,6 +1,6 @@
 /* Cho phép mở app khi mất mạng. Có mạng thì luôn lấy bản mới nhất. */
-const CACHE = 'bf-v1';
-const FILES = ['./','index.html','app.css','sync.js','scan.js','lucide.js','pinyin-pro.js','pdf.min.js','pdf.worker.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const CACHE = 'bf-v2';
+const FILES = ['./','index.html','app.css','sync.js','scan.js','topics.js','lucide.js','pinyin-pro.js','pdf.min.js','pdf.worker.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'bf-cdn').map((k) => caches.delete(k))))

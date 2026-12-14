@@ -61,7 +61,7 @@ async function loadState() {
 function extractRecords(user) {
   const out = {};
   user.decks.forEach((deck, di) => {
-    out['deck:' + deck.id] = { title: deck.title, description: deck.description || '', order: deck.order ?? -di };
+    out['deck:' + deck.id] = { title: deck.title, description: deck.description || '', order: deck.order ?? -di, ...(deck.topic !== undefined && { topic: deck.topic }) };
     deck.cards.forEach((card, ci) => {
       const d = { deckId: deck.id, order: card.order ?? -ci };
       CARD_FIELDS.forEach((f) => { d[f] = card[f] || ''; });

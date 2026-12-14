@@ -172,6 +172,13 @@
         </div>
       </div>
 
+      <div class="space-y-3">
+        <input id="globalSearchInput" type="search" oninput="renderSearch()" placeholder="🔍 Tìm từ trong tất cả bộ thẻ…" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+        <div id="globalSearchResults" class="hidden bg-white border border-slate-200 rounded-2xl overflow-y-auto max-h-80 card-surface"></div>
+        <div id="topicTabs" class="flex gap-2 overflow-x-auto pb-1"></div>
+        <div id="studyPanel" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-surface"></div>
+      </div>
+
       <!-- Decks Grid -->
       <div id="decksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
@@ -442,15 +449,31 @@
         <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
           <i data-lucide="trophy" class="w-8 h-8"></i>
         </div>
-        <h3 class="text-2xl font-extrabold text-slate-900 dark-text">Hoàn thành phiên ôn tập!</h3>
+        <h3 class="text-2xl font-extrabold text-slate-900 dark-text">Hoàn thành lượt học!</h3>
         <p class="text-sm text-slate-500" id="studyCompleteStats">Bạn đã ôn xong 10 thẻ từ vựng và nhận +100 XP.</p>
         <div class="flex justify-center gap-3 pt-2">
-          <button onclick="restartStudy()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Học lại bộ này</button>
+          <button onclick="restartStudy()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Học tiếp 20 thẻ</button>
           <button onclick="exitStudy()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Quay lại</button>
         </div>
       </div>
     </section>
   </main>
+
+  <div id="topicModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="saveTopic(event)" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 card-surface">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900 dark-text" id="topicModalTitle">Thêm chủ đề</h3>
+        <button type="button" onclick="closeModal('topicModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input id="topicNameInput" required maxlength="30" placeholder="Tên chủ đề (VD: IELTS)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm card-surface" />
+      <p class="text-xs font-bold uppercase text-slate-500">Bộ thẻ thuộc chủ đề này</p>
+      <div id="topicDeckList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" id="topicDeleteBtn" onclick="deleteTopic()" class="text-sm font-bold text-rose-600">Xoá chủ đề</button>
+        <button type="submit" class="ml-auto px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Lưu</button>
+      </div>
+    </form>
+  </div>
 
   <!-- MODAL 1: CREATE / EDIT DECK -->
   <div id="deckModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -464,6 +487,11 @@
         <div>
           <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tên bộ thẻ *</label>
           <input type="text" id="deckNameInput" required placeholder="VD: IELTS Academic Vocabulary" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Chủ đề</label>
+          <input type="text" id="deckTopicInput" list="topicOptions" maxlength="30" placeholder="Chọn hoặc gõ chủ đề mới" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 card-surface" />
+          <datalist id="topicOptions"></datalist>
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Mô tả ngắn</label>
@@ -1513,83 +1541,6 @@
       lucide.createIcons();
     }
 
-    function updateHeaderAndStats() {
-      const user = currentUser();
-      const stats = computeStreakAndAttendance(user);
-      document.getElementById('headerUserName').textContent = user.name;
-      document.getElementById('headerStreak').textContent = stats.streak;
-      document.getElementById('headerXP').textContent = user.xp || 0;
-      document.getElementById('statTodayXP').textContent = stats.todayXP;
-      document.getElementById('statGoalXP').textContent = stats.goal;
-
-      const now = Date.now();
-      let total = 0, due = 0, mastered = 0;
-      user.decks.forEach(d => {
-        d.cards.forEach(c => {
-          total++;
-          if (!c.nextReview || c.nextReview <= now) due++;
-          if ((c.reps || 0) >= 2) mastered++;
-        });
-      });
-      document.getElementById('statTotalCards').textContent = total;
-      document.getElementById('statDueCards').textContent = due;
-      document.getElementById('statMasteredCards').textContent = mastered;
-    }
-
-    function renderDashboard() {
-      updateHeaderAndStats();
-      const user = currentUser();
-      const now = Date.now();
-      const grid = document.getElementById('decksGrid');
-
-      if (!user.decks.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white border border-slate-200 rounded-3xl"><p class="text-sm text-slate-500">Chưa có bộ thẻ nào. Hãy bấm <strong>Tạo bộ thẻ</strong> hoặc <strong>Quét từ sách / ảnh</strong>.</p></div>`;
-        return;
-      }
-
-      grid.innerHTML = user.decks.map(deck => {
-        const total = deck.cards.length;
-        const due = deck.cards.filter(c => !c.nextReview || c.nextReview <= now).length;
-        const mastered = deck.cards.filter(c => (c.reps || 0) >= 2).length;
-        const pct = total ? Math.round((mastered / total) * 100) : 0;
-
-        return `
-          <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4 card-surface">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-bold text-base text-slate-900 dark-text line-clamp-1">${escapeHtml(deck.title)}</h3>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openDeckModal('${deck.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600" title="Sửa bộ thẻ"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                  <button onclick="deleteDeck('${deck.id}')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-rose-600" title="Xóa bộ thẻ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                </div>
-              </div>
-              <p class="text-xs text-slate-500 mt-1 line-clamp-2 min-h-[32px]">${escapeHtml(deck.description || 'Bộ từ vựng song ngữ Anh - Trung')}</p>
-            </div>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-xs font-semibold">
-                <span class="text-slate-600">${total} thẻ • <span class="text-amber-600">${due} cần ôn</span></span>
-                <span class="text-emerald-600">Thuộc ${pct}%</span>
-              </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${pct}%"></div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="startStudy('${deck.id}', 'flashcard')" ${total === 0 ? 'disabled' : ''} class="flex-1 py-2.5 px-3 rounded-xl ${total === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'} text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="play" class="w-3.5 h-3.5"></i> Học ngay
-              </button>
-              <button onclick="openDeckDetail('${deck.id}')" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
-                <i data-lucide="list" class="w-3.5 h-3.5"></i> Quản lý từ
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
     function openDeckDetail(deckId) {
       currentDeckId = deckId;
       navigateTo('deck-detail');
@@ -1683,6 +1634,9 @@
         document.getElementById('deckNameInput').value = '';
         document.getElementById('deckDescInput').value = '';
       }
+      const current = currentUser().decks.find(d => d.id === deckId);
+      document.getElementById('deckTopicInput').value = current ? (current.topic || '') : (activeTopic === NO_TOPIC ? '' : activeTopic);
+      document.getElementById('topicOptions').innerHTML = topicNames().map(n => `<option value="${escapeHtml(n)}">`).join('');
       openModal('deckModal');
     }
 
@@ -1693,12 +1647,14 @@
       const description = document.getElementById('deckDescInput').value.trim();
       if (!title) return;
 
+      const topic = document.getElementById('deckTopicInput').value.trim();
       const user = currentUser();
       if (id) {
         const deck = user.decks.find(d => d.id === id);
         if (deck) {
           deck.title = title;
           deck.description = description;
+          deck.topic = topic;
         }
       } else {
         user.decks.unshift({
@@ -1706,6 +1662,7 @@
           order: Date.now(),
           title,
           description,
+          topic,
           cards: []
         });
       }
@@ -1808,24 +1765,6 @@
       renderDeckDetail();
       updateHeaderAndStats();
       showToast('Đã xóa thẻ.');
-    }
-
-    // Study Session Logic
-    function startStudy(deckId, mode = 'flashcard') {
-      const deck = currentUser().decks.find(d => d.id === deckId);
-      if (!deck || !deck.cards.length) return;
-      currentDeckId = deckId;
-      studyQueue = [...deck.cards];
-      studyIndex = 0;
-      sessionXP = 0;
-      document.getElementById('studyDeckName').textContent = deck.title;
-      document.getElementById('studyComplete').classList.add('hidden');
-      navigateTo('study');
-      switchStudyMode(mode);
-    }
-
-    function restartStudy() {
-      startStudy(currentDeckId, studyMode);
     }
 
     function exitStudy() {
@@ -2095,7 +2034,7 @@
         incoming.forEach(src => {
           let deck = user.decks.find(d => d.id === src.id);
           if (!deck) {
-            deck = { id: src.id || newId('deck_'), title: src.title, description: src.description || '', order: Date.now(), cards: [] };
+            deck = { id: src.id || newId('deck_'), title: src.title, description: src.description || '', topic: src.topic || '', order: Date.now(), cards: [] };
             user.decks.unshift(deck);
           }
           (src.cards || []).forEach(c => {
@@ -2278,5 +2217,6 @@
       navigator.serviceWorker.register('sw.js');
     }
   </script>
+  <script src="topics.js"></script>
 </body>
 </html>
