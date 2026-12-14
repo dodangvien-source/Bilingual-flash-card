@@ -378,22 +378,14 @@
         </div>
 
         <!-- SRS Rating Buttons -->
-        <div id="srsControls" class="grid grid-cols-4 gap-2.5">
-          <button onclick="rateCard(1)" class="py-3 px-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
-            <span>Quên (1)</span>
-            <span class="text-[11px] font-normal opacity-75">Học lại ngay</span>
+        <div id="srsControls" class="grid grid-cols-2 gap-2.5">
+          <button onclick="rateCard(1)" class="py-3 px-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-sm transition flex flex-col items-center">
+            <span>❌ Chưa nhớ (1)</span>
+            <span id="hintForgot" class="text-[11px] font-normal opacity-75"></span>
           </button>
-          <button onclick="rateCard(2)" class="py-3 px-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
-            <span>Khó (2)</span>
-            <span class="text-[11px] font-normal opacity-75">12 giờ</span>
-          </button>
-          <button onclick="rateCard(3)" class="py-3 px-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
-            <span>Tốt (3)</span>
-            <span class="text-[11px] font-normal opacity-75">1 ngày</span>
-          </button>
-          <button onclick="rateCard(4)" class="py-3 px-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs sm:text-sm transition flex flex-col items-center">
-            <span>Rất dễ (4)</span>
-            <span class="text-[11px] font-normal opacity-75">4 ngày</span>
+          <button onclick="rateCard(2)" class="py-3 px-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-sm transition flex flex-col items-center">
+            <span>✅ Nhớ rồi (2)</span>
+            <span id="hintKnown" class="text-[11px] font-normal opacity-75"></span>
           </button>
         </div>
 
@@ -1564,7 +1556,7 @@
 
       const filtered = deck.cards.filter(c => {
         if (filter === 'due' && c.nextReview && c.nextReview > now) return false;
-        if (filter === 'mastered' && (c.reps || 0) < 2) return false;
+        if (filter === 'mastered' && (c.reps || 0) < MASTERED_AT) return false;
         if (!q) return true;
         return [c.english, c.chinese, c.pinyin, c.meaning, c.collocations, c.wordFamily]
           .some(v => (v || '').toLowerCase().includes(q));
@@ -1792,7 +1784,7 @@
       if (studyIndex >= studyQueue.length) {
         ['flashcard', 'quiz', 'typing'].forEach(m => document.getElementById('studyMode-' + m).classList.add('hidden'));
         document.getElementById('studyComplete').classList.remove('hidden');
-        document.getElementById('studyCompleteStats').textContent = `Bạn đã hoàn thành ${studyQueue.length} thẻ và nhận tổng cộng +${sessionXP} XP!`;
+        document.getElementById('studyCompleteStats').textContent = `Bạn đã hoàn thành ${new Set(studyQueue.map(c => c.id)).size} thẻ và nhận tổng cộng +${sessionXP} XP!`;
         return;
       }
 
@@ -1856,6 +1848,7 @@
       } else if (studyMode === 'typing') {
         renderTypingCard(card);
       }
+      updateRatingHints(card);
       lucide.createIcons();
     }
 
@@ -1873,26 +1866,21 @@
       }
     }
 
+    // Chuyển từ chỉ để xem, không tính là đã học
     function skipToNextCard() {
-      const card = currentCard();
-      if (card) {
-        recordStudyActivity(card, 'Chuyển từ', true, 2);
-      }
       studyIndex++;
       renderCurrentStudyCard();
     }
 
+    // rating 1 = chưa nhớ, 2 = nhớ rồi
     function rateCard(rating) {
+      if (studyIndex >= studyQueue.length) return;
       const card = currentCard();
-      const now = Date.now();
-      const intervals = { 1: 0, 2: 12 * 3600 * 1000, 3: 24 * 3600 * 1000, 4: 4 * 24 * 3600 * 1000 };
-      card.nextReview = now + (intervals[rating] || 0);
-      card.reps = rating === 1 ? 0 : (card.reps || 0) + 1;
-
-      const xp = rating === 1 ? 5 : 10;
+      const known = rating === 2;
+      applyResult(card, known);
+      const xp = known ? 10 : 5;
       sessionXP += xp;
-      recordStudyActivity(card, 'Flashcard', rating >= 2, xp);
-
+      recordStudyActivity(card, 'Flashcard', known, xp);
       studyIndex++;
       renderCurrentStudyCard();
     }
@@ -1924,6 +1912,7 @@
     function selectQuizOption(btn, chosen) {
       const card = currentCard();
       const correct = chosen === card.meaning;
+      applyResult(card, correct);
       const fb = document.getElementById('quizFeedback');
       fb.classList.remove('hidden');
       if (correct) {
@@ -1966,6 +1955,8 @@
       const isOk = ans === (card.english || '').toLowerCase() || ans === (card.chinese || '').toLowerCase();
       const fb = document.getElementById('typingFeedback');
       fb.classList.remove('hidden');
+      applyResult(card, isOk);
+      if (!isOk) saveAppStore();
       if (isOk) {
         fb.className = 'text-center p-3.5 rounded-2xl text-sm font-bold bg-emerald-50 text-emerald-700';
         fb.textContent = `Tuyệt vời! ${card.english} (${card.chinese}) +20 XP`;
@@ -2200,7 +2191,7 @@
       if (e.code === 'Space') {
         e.preventDefault();
         flipCard();
-      } else if (['1','2','3','4'].includes(e.key)) {
+      } else if (['1','2'].includes(e.key)) {
         rateCard(Number(e.key));
       }
     });

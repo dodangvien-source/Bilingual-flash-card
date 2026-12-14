@@ -1,5 +1,7 @@
 /* Tab chủ đề, tìm kiếm chung và các lượt học 20 thẻ. */
 const SESSION_SIZE = 20;
+const INTERVAL_DAYS = [1, 3, 7, 16, 35];
+const MASTERED_AT = 4;
 const NO_TOPIC = '__none__';
 const byName = (a, b) => a.localeCompare(b, 'vi', { numeric: true, sensitivity: 'base' });
 const pref = {
@@ -20,6 +22,34 @@ function decksInScope() {
   return decks.filter((d) => (activeTopic === NO_TOPIC ? !d.topic : d.topic === activeTopic));
 }
 const scopeName = () => (!activeTopic ? 'Tất cả chủ đề' : activeTopic === NO_TOPIC ? 'Chưa phân loại' : activeTopic);
+
+/* ---------- Lịch ôn: nhớ thì giãn 1-3-7-16-35 ngày, quên thì làm lại ---------- */
+const nextDays = (reps) => INTERVAL_DAYS[Math.min(reps, INTERVAL_DAYS.length) - 1];
+/** Ôn sớm (chưa đến hạn) thì giữ nguyên lịch, để không "thuộc vững" chỉ trong một ngày. */
+const isEarly = (c) => (c.reps || 0) > 0 && (c.nextReview || 0) > Date.now();
+function applyResult(card, known) {
+  if (!known) {
+    card.reps = 0;
+    card.interval = 0;
+    card.nextReview = Date.now();
+    if (!studyQueue.slice(studyIndex + 1).some((c) => c.id === card.id)) studyQueue.push(card);
+  } else if (!isEarly(card)) {
+    card.reps = (card.reps || 0) + 1;
+    card.interval = nextDays(card.reps);
+    // tính theo đầu ngày, để hôm đó học giờ nào cũng được
+    const due = new Date();
+    due.setHours(0, 0, 0, 0);
+    due.setDate(due.getDate() + card.interval);
+    card.nextReview = due.getTime();
+  }
+  card.lastReview = Date.now();
+}
+function updateRatingHints(card) {
+  document.getElementById('hintForgot').textContent = 'Gặp lại cuối lượt này';
+  document.getElementById('hintKnown').textContent = isEarly(card)
+    ? 'Ôn sớm: giữ lịch cũ'
+    : `Gặp lại sau ${nextDays((card.reps || 0) + 1)} ngày`;
+}
 
 /* ---------- Chọn thẻ cho một lượt ---------- */
 function shuffle(list) {
@@ -86,7 +116,7 @@ function updateHeaderAndStats() {
   set('statGoalXP', stats.goal);
   set('statTotalCards', cards.length);
   set('statDueCards', cards.filter(isDue).length);
-  set('statMasteredCards', cards.filter((c) => (c.reps || 0) >= 2).length);
+  set('statMasteredCards', cards.filter((c) => (c.reps || 0) >= MASTERED_AT).length);
 }
 function pickTopic(i) {
   activeTopic = tabKeys[i] || '';
@@ -139,7 +169,7 @@ function renderDashboard() {
     const total = deck.cards.length;
     const fresh = deck.cards.filter((c) => !isLearned(c)).length;
     const due = deck.cards.filter(isDue).length;
-    const pct = total ? Math.round((deck.cards.filter((c) => (c.reps || 0) >= 2).length / total) * 100) : 0;
+    const pct = total ? Math.round((deck.cards.filter((c) => (c.reps || 0) >= MASTERED_AT).length / total) * 100) : 0;
     return `
       <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between space-y-4 card-surface">
         <div>

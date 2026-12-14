@@ -1,5 +1,5 @@
 /* Cho phép mở app khi mất mạng. Có mạng thì luôn lấy bản mới nhất. */
-const CACHE = 'bf-v2';
+const CACHE = 'bf-v3';
 const FILES = ['./','index.html','app.css','sync.js','scan.js','topics.js','lucide.js','pinyin-pro.js','pdf.min.js','pdf.worker.min.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
