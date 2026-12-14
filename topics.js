@@ -28,6 +28,7 @@ const nextDays = (reps) => INTERVAL_DAYS[Math.min(reps, INTERVAL_DAYS.length) - 
 /** Ôn sớm (chưa đến hạn) thì giữ nguyên lịch, để không "thuộc vững" chỉ trong một ngày. */
 const isEarly = (c) => (c.reps || 0) > 0 && (c.nextReview || 0) > Date.now();
 function applyResult(card, known) {
+  lastEligible = !isEarly(card);
   if (!known) {
     card.reps = 0;
     card.interval = 0;
@@ -78,6 +79,7 @@ function startSession(title, picker, mode, deckId) {
   studyQueue = cards;
   studyIndex = 0;
   sessionXP = 0;
+  sessionScored = 0;
   document.getElementById('studyDeckName').textContent = title;
   document.getElementById('studyComplete').classList.add('hidden');
   navigateTo('study');
@@ -158,6 +160,7 @@ function renderTopics() {
 function renderDashboard() {
   updateHeaderAndStats();
   renderTopics();
+  renderRewardBar();
   renderSearch();
   const grid = document.getElementById('decksGrid');
   const decks = decksInScope();

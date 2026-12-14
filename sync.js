@@ -67,7 +67,7 @@ function extractRecords(user) {
       CARD_FIELDS.forEach((f) => { d[f] = card[f] || ''; });
       out['card:' + card.id] = d;
       if (card.reps || (card.lastReview || 0) > 0) {
-        out[`prog:${user.id}:${card.id}`] = { nextReview: card.nextReview, interval: card.interval || 0, reps: card.reps || 0, lastReview: card.lastReview || 0 };
+        out[`prog:${user.id}:${card.id}`] = { nextReview: card.nextReview, interval: card.interval || 0, reps: card.reps || 0, lastReview: card.lastReview || 0, ...(card.xpDay && { xpDay: card.xpDay }), ...(card.masterPaid && { masterPaid: 1 }) };
       }
     });
   });
@@ -93,19 +93,20 @@ function materialize() {
   });
   decks.forEach((d) => d.cards.sort(byOrder));
 
-  const dailyXP = {}, myDays = {};
+  const dailyXP = {}, dailyCoin = {}, myDays = {};
   let history = [], xp = 0;
   live.filter(([k]) => k.startsWith(`day:${uid}:`)).forEach(([k, r]) => {
     const [, , day, device] = k.split(':');
     dailyXP[day] = (dailyXP[day] || 0) + (r.d.xp || 0);
     xp += r.d.xp || 0;
+    if (r.d.coin !== undefined) dailyCoin[day] = (dailyCoin[day] || 0) + r.d.coin;
     history = history.concat(r.d.history || []);
     if (device === DEVICE_ID) myDays[day] = JSON.parse(JSON.stringify(r.d));
   });
   history.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const user = {
     id: uid, name: state.session?.name || 'Khách', dailyGoal: state.session?.dailyGoal || 50,
-    decks, dailyXP, myDays, xp, history: history.slice(0, 100)
+    decks, dailyXP, dailyCoin, myDays, xp, history: history.slice(0, 100)
   };
   appStore = { currentUserId: uid, darkMode: state.darkMode, users: { [uid]: user } };
   // Phiên học đang mở phải trỏ tới đối tượng thẻ mới.
@@ -180,13 +181,24 @@ async function runSync() {
   try {
     let more = true;
     while (more) {
-      const mine = Object.keys(state.dirty).filter((k) => /^(deck|card):/.test(k) || k.split(':')[1] === uid);
+      const mine = Object.keys(state.dirty).filter((k) => {
+        if (/^(deck|card):/.test(k)) return true;
+        // máy chủ cũ sẽ bỏ qua quà tặng, nên giữ lại đến khi máy chủ được cập nhật
+        if (/^(shop|dec):/.test(k)) return state.serverV === 2 && state.session.isAdmin;
+        if (/^(req|frz):/.test(k)) return state.serverV === 2 && k.split(':')[1] === uid;
+        return k.split(':')[1] === uid;
+      });
       const keys = mine.slice(0, 150);
       more = mine.length > keys.length;
       const sent = keys.map((k) => ({ k, u: state.records[k].u, x: state.records[k].x || 0, d: state.records[k].d }));
-      const out = await api('sync', { userId: uid, token: s.token, since: state.cursor[uid] || 0, changes: sent });
+      const out = await api('sync', { userId: uid, token: s.token, since: state.cursor[uid] || 0, changes: sent, week: weekStart() });
       if (state.session?.userId !== uid) return;
       state.clockOffset = out.now - Date.now();
+      const upgraded = out.v === 2 && state.serverV !== 2;
+      state.serverV = out.v || 1;
+      state.session.isAdmin = Boolean(out.isAdmin);
+      state.members = out.members || [];
+      if (upgraded) more = true;
       sent.forEach((c) => { if (state.records[c.k].u === c.u) delete state.dirty[c.k]; });
       let changed = false;
       out.records.forEach((r) => {
@@ -199,7 +211,8 @@ async function runSync() {
       state.cursor[uid] = out.seq;
       state.savedAt = Date.now();
       persist();
-      if (changed) { materialize(); refreshAfterSync(); }
+      if (changed) materialize();
+      refreshAfterSync();
     }
     setSyncStatus('Đã đồng bộ ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
@@ -208,7 +221,8 @@ async function runSync() {
   }
 }
 function refreshAfterSync() {
-  refreshAllUI();
+  if (document.getElementById('view-study').classList.contains('hidden')) refreshAllUI();
+  if (!document.getElementById('rewardModal').classList.contains('hidden')) renderRewards();
   if (!document.getElementById('accountModal').classList.contains('hidden')) renderAccountModal();
 }
 
@@ -273,7 +287,7 @@ async function signIn(action, data) {
   try {
     showToast('Đang kết nối…');
     const out = await api(action, data);
-    state.session = { userId: out.user.id, name: out.user.name, dailyGoal: out.user.dailyGoal, token: out.token };
+    state.session = { userId: out.user.id, name: out.user.name, dailyGoal: out.user.dailyGoal, token: out.token, isAdmin: Boolean(out.isAdmin) };
     state.cursor[out.user.id] = 0;
     studyQueue = [];
     materialize();
